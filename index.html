@@ -1,0 +1,2260 @@
+<!doctype html>
+<html lang="zh-CN" class="mdui-theme-auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no">
+  <meta name="renderer" content="webkit">
+  <meta name="description" content="GilbertIMG：基于 Gilbert 空间填充曲线的图片像素混淆工具，支持自定义平移系数与处理次数，加密与解密相互独立，全部在浏览器本地完成。">
+  <title>GilbertIMG · 图片混淆</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="favicon.png">
+
+  <link rel="stylesheet" href="https://unpkg.com/mdui@2/mdui.css">
+  <script src="https://unpkg.com/mdui@2/mdui.global.js"></script>
+
+  <style>
+:root {
+      --gilbert-logo-start: #6d28d9;
+      --gilbert-logo-mid: #4f1787;
+      --gilbert-logo-end: #3b0f66;
+      --gilbert-logo-shadow: 79, 23, 135;
+      --gilbert-logo-ink: #ffffff;
+      --font-sans: "Inter", "Roboto", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      color-scheme: light;
+    }
+
+    html[data-theme="dark"] { color-scheme: dark; }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    @keyframes bar-in {
+      from { opacity: 0; transform: translateY(-14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes logo-in {
+      from { opacity: 0; transform: scale(0.72) rotate(-8deg); }
+      to { opacity: 1; transform: scale(1) rotate(0); }
+    }
+
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes head-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes panel-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes image-in {
+      from { opacity: 0; transform: scale(0.975); filter: blur(3px); }
+      to { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+
+    @keyframes file-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes preview-scan {
+      from { transform: translateY(-120%); }
+      to { transform: translateY(420%); }
+    }
+
+    @keyframes fullscreen-in {
+      from { opacity: 0.4; transform: scale(0.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes fullscreen-out {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0.35; transform: scale(0.99); }
+    }
+
+    @keyframes dice-roll {
+      0% { transform: rotate(0deg); }
+      55% { transform: rotate(190deg) scale(0.92); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .app-bar {
+      animation: bar-in var(--mdui-motion-duration-medium2, 300ms)
+        var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+    }
+
+    .logo-mark {
+      animation: logo-in var(--mdui-motion-duration-medium3, 350ms)
+        var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) 90ms both;
+    }
+
+    .page-head {
+      animation: head-in var(--mdui-motion-duration-medium3, 350ms)
+        var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) 70ms both;
+    }
+
+    .control-stack .panel-card {
+      animation: card-in var(--mdui-motion-duration-medium4, 400ms)
+        var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+    }
+
+    .control-stack .panel-card:nth-child(1) { animation-delay: 150ms; }
+    .control-stack .panel-card:nth-child(2) { animation-delay: 220ms; }
+
+    .preview-card {
+      animation: card-in var(--mdui-motion-duration-medium4, 400ms)
+        var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) 280ms both;
+    }
+
+    .tool-host.panel-enter .tool-grid {
+      animation: panel-in var(--mdui-motion-duration-medium3, 350ms)
+        var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+    }
+
+    .file-row.is-in {
+      animation: file-in var(--mdui-motion-duration-medium2, 300ms)
+        var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+    }
+
+    .preview-img.is-in {
+      animation: image-in var(--mdui-motion-duration-medium4, 400ms)
+        var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+      will-change: transform, opacity, filter;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: rgb(var(--mdui-color-surface));
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: rgb(var(--mdui-color-surface));
+      color: rgb(var(--mdui-color-on-surface));
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      touch-action: manipulation;
+    }
+
+    a {
+      color: rgb(var(--mdui-color-primary));
+      text-decoration: none;
+    }
+
+    a:hover { text-decoration: underline; }
+
+    code {
+      padding: 1px 4px;
+      border-radius: var(--mdui-shape-corner-extra-small);
+      background: rgba(var(--mdui-color-surface-variant), 0.28);
+      font-family: var(--font-mono);
+      font-size: var(--mdui-typescale-body-small-size);
+    }
+
+    :focus-visible {
+      outline: 2px solid rgb(var(--mdui-color-primary));
+      outline-offset: 2px;
+    }
+
+    mdui-top-app-bar-title { min-width: 0; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .logo-mark {
+      width: 24px;
+      height: 24px;
+      flex: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      padding: 3px;
+      border-radius: var(--mdui-shape-corner-extra-small);
+      background: linear-gradient(135deg, var(--gilbert-logo-start), var(--gilbert-logo-mid) 55%, var(--gilbert-logo-end));
+      box-shadow: 0 2px 6px rgba(var(--gilbert-logo-shadow), 0.24);
+    }
+
+    .logo-mark i {
+      display: block;
+      border-radius: var(--mdui-shape-corner-none);
+      background: var(--gilbert-logo-ink);
+      opacity: 0.95;
+    }
+
+    .logo-mark i:nth-child(2),
+    .logo-mark i:nth-child(3) { opacity: 0.62; }
+
+    .brand-name {
+      font-size: inherit;
+      font-weight: var(--mdui-typescale-label-large-weight);
+      letter-spacing: var(--mdui-typescale-title-small-tracking);
+      white-space: nowrap;
+    }
+
+    .bar-spacer { flex: 1; }
+
+    .help-open { margin-right: 2px; }
+
+    .help-open svg { display: block; }
+
+    .theme-toggle svg { display: block; }
+    .theme-toggle .icon-moon { display: block; }
+    .theme-toggle .icon-sun { display: none; }
+    html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+    html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+
+    .workspace {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 30px 32px 44px;
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+    }
+
+    .page-heading { min-width: 0; flex: 1 1 auto; }
+
+    .crumbs {
+      margin-bottom: 7px;
+      color: rgb(var(--mdui-color-outline));
+      font-size: var(--mdui-typescale-label-medium-size);
+      font-weight: var(--mdui-typescale-label-medium-weight);
+      line-height: var(--mdui-typescale-label-medium-line-height);
+      letter-spacing: var(--mdui-typescale-label-medium-tracking);
+      text-transform: uppercase;
+    }
+
+    .workspace-title {
+      margin: 0;
+      font-size: var(--mdui-typescale-headline-small-size);
+      line-height: var(--mdui-typescale-headline-small-line-height);
+      font-weight: var(--mdui-typescale-title-small-weight);
+      letter-spacing: var(--mdui-typescale-headline-small-tracking);
+    }
+
+    .workspace-desc {
+      max-width: 720px;
+      margin: 6px 0 0;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-size: var(--mdui-typescale-body-medium-size);
+      line-height: var(--mdui-typescale-body-medium-line-height);
+      letter-spacing: var(--mdui-typescale-body-medium-tracking);
+      text-wrap: balance;
+    }
+
+    .mode-switch { flex: none; }
+
+    .mode-switch mdui-segmented-button { min-width: 84px; }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+      align-items: stretch;
+      gap: 16px;
+    }
+
+    .control-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .panel-card {
+      display: block;
+      overflow: hidden;
+      padding: 0;
+      border-radius: var(--mdui-shape-corner-medium);
+      --shape-corner: var(--mdui-shape-corner-medium);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0;
+      padding: 15px 16px 0;
+    }
+
+    .card-head > div { min-width: 0; }
+
+    .step {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: var(--mdui-shape-corner-small);
+      background: rgba(var(--mdui-color-primary), 0.09);
+      color: rgb(var(--mdui-color-primary));
+      font-family: var(--font-mono);
+      font-size: var(--mdui-typescale-label-small-size);
+      font-weight: var(--mdui-typescale-label-small-weight);
+      line-height: var(--mdui-typescale-label-medium-line-height);
+      letter-spacing: var(--mdui-typescale-label-small-tracking);
+    }
+
+    .card-head h2 {
+      margin: 0;
+      color: rgb(var(--mdui-color-on-surface));
+      font-size: var(--mdui-typescale-title-small-size);
+      font-weight: var(--mdui-typescale-title-small-weight);
+      line-height: var(--mdui-typescale-title-small-line-height);
+      letter-spacing: var(--mdui-typescale-title-small-tracking);
+    }
+
+    .card-head p {
+      margin: 3px 0 0;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-size: var(--mdui-typescale-body-small-size);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    }
+
+    .drop {
+      min-height: 142px;
+      margin: 14px 16px 16px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px dashed rgba(var(--mdui-color-outline), 0.55);
+      border-radius: var(--mdui-shape-corner-small);
+      background: rgba(var(--mdui-color-surface-container-low), 0.6);
+      text-align: center;
+      cursor: pointer;
+      outline: none;
+      transition:
+        border-color var(--mdui-motion-duration-short4, 200ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+        background var(--mdui-motion-duration-short4, 200ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+        transform var(--mdui-motion-duration-short4, 200ms) var(--mdui-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1)),
+        box-shadow var(--mdui-motion-duration-short4, 200ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    .drop:hover,
+    .drop:focus-visible,
+    .drop.dragover {
+      border-color: rgb(var(--mdui-color-primary));
+      background: rgba(var(--mdui-color-primary), var(--mdui-state-layer-hover));
+    }
+
+    .drop.dragover {
+      transform: translateY(-2px) scale(1.008);
+      box-shadow:
+        0 0 0 1px rgba(var(--mdui-color-primary), 0.18),
+        var(--mdui-elevation-level2);
+    }
+
+    .drop-icon {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 2px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--mdui-shape-corner-small);
+      background: rgba(var(--mdui-color-primary), 0.08);
+      color: rgb(var(--mdui-color-primary));
+    }
+
+    .drop-title {
+      color: rgb(var(--mdui-color-on-surface));
+      font-size: var(--mdui-typescale-body-medium-size);
+      font-weight: var(--mdui-typescale-title-small-weight);
+      line-height: var(--mdui-typescale-body-medium-line-height);
+      letter-spacing: var(--mdui-typescale-body-medium-tracking);
+    }
+
+    .drop-sub {
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-size: var(--mdui-typescale-body-small-size);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    }
+
+    .drop-sub .link {
+      color: rgb(var(--mdui-color-primary));
+      font-weight: var(--mdui-typescale-label-large-weight);
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 142px;
+      margin: 14px 16px 16px;
+      padding: 12px;
+      border: 1px solid rgba(var(--mdui-color-outline-variant), 0.7);
+      border-radius: var(--mdui-shape-corner-small);
+      background: rgb(var(--mdui-color-surface-container-low));
+    }
+
+    .file-thumb {
+      flex: none;
+      width: 80px;
+      height: 80px;
+      border-radius: var(--mdui-shape-corner-small);
+      object-fit: cover;
+      background: rgb(var(--mdui-color-surface-container));
+    }
+
+    .file-info { flex: 1; min-width: 0; }
+
+    .file-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--mdui-typescale-body-small-size);
+      font-weight: var(--mdui-typescale-label-large-weight);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    }
+
+    .file-meta {
+      margin-top: 2px;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-family: var(--font-mono);
+      font-size: var(--mdui-typescale-body-small-size);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    }
+
+    .change-btn { flex: none; }
+
+    .param-body {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      padding: 14px 16px 16px;
+    }
+
+    .key-field { width: 100%; display: block; }
+
+    .panel-card mdui-text-field[variant="outlined"]::part(label) {
+      background-color: rgb(var(--mdui-color-surface-container-highest));
+    }
+
+    .key-suffix {
+      display: flex;
+      align-items: center;
+      padding-left: 2px;
+    }
+
+    .key-dice {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: var(--mdui-shape-corner-small);
+      background: transparent;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      cursor: pointer;
+      transition:
+        background var(--mdui-motion-duration-short3, 150ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+        color var(--mdui-motion-duration-short3, 150ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    .key-dice:hover {
+      background: rgba(var(--mdui-color-primary), var(--mdui-state-layer-hover));
+      color: rgb(var(--mdui-color-primary));
+    }
+
+    .key-dice:active { transform: scale(0.94); }
+    .key-dice:focus-visible { outline: 2px solid rgb(var(--mdui-color-primary)); outline-offset: 1px; }
+    .key-dice:disabled { opacity: 0.38; cursor: default; }
+
+    .key-dice svg { display: block; }
+    .key-dice.is-rolling svg {
+      animation: dice-roll 380ms var(--mdui-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    .field-group,
+    .count-block { display: block; }
+
+    .field-helper {
+      margin-top: 4px;
+      padding: 0 4px;
+      color: rgb(var(--mdui-color-outline));
+      font-size: var(--mdui-typescale-body-small-size);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    }
+
+    .count-helper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .count-suffix {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding-left: 6px;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-size: var(--mdui-typescale-body-medium-size);
+      line-height: var(--mdui-typescale-body-medium-line-height);
+      letter-spacing: var(--mdui-typescale-body-medium-tracking);
+    }
+
+    .count-stepper {
+      display: inline-flex;
+      flex-direction: column;
+      padding-left: 3px;
+      border-left: 1px solid rgba(var(--mdui-color-outline-variant), 0.8);
+    }
+
+    .count-step {
+      width: 22px;
+      height: 20px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--mdui-shape-corner-extra-small);
+      background: transparent;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition:
+        background var(--mdui-motion-duration-short2, 100ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+        color var(--mdui-motion-duration-short2, 100ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+        opacity var(--mdui-motion-duration-short2, 100ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    .count-step:hover {
+      background: rgba(var(--mdui-color-on-surface), var(--mdui-state-layer-hover));
+      color: rgb(var(--mdui-color-on-surface));
+    }
+
+    .count-step:active { background: rgba(var(--mdui-color-on-surface), var(--mdui-state-layer-pressed)); }
+
+    .count-step:disabled {
+      opacity: 0.3;
+      background: transparent;
+      cursor: default;
+    }
+
+    .count-step svg { width: 11px; height: 11px; display: block; }
+
+    .count-field {
+      width: 100%;
+      display: block;
+    }
+
+    .lossless-row {
+      padding: 9px 10px;
+      border: 1px solid rgba(var(--mdui-color-outline-variant), 0.65);
+      border-radius: var(--mdui-shape-corner-small);
+      background: rgba(var(--mdui-color-surface-container-low), 0.55);
+    }
+
+    .lossless-row mdui-checkbox {
+      color: rgb(var(--mdui-color-on-surface));
+      font-size: var(--mdui-typescale-body-small-size);
+    }
+
+    .lossless-help {
+      display: block;
+      margin-top: 1px;
+      padding-left: 36px;
+      color: rgb(var(--mdui-color-outline));
+      font-size: var(--mdui-typescale-body-small-size);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    }
+
+    .run-btn,
+    .restore-btn {
+      --shape-corner: var(--mdui-shape-corner-small);
+      display: block;
+    }
+
+    .run-progress {
+      width: 18px;
+      height: 18px;
+      flex: none;
+      color: inherit;
+    }
+
+    .run-label {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mode-note {
+      margin: 0;
+      color: rgb(var(--mdui-color-outline));
+      font-size: var(--mdui-typescale-body-small-size);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+      text-align: center;
+    }
+
+    .preview-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      transition: box-shadow var(--mdui-motion-duration-medium1, 250ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    .tool-host.is-busy .preview-card {
+      box-shadow:
+        0 0 0 1px rgba(var(--mdui-color-primary), 0.2),
+        var(--mdui-elevation-level3);
+    }
+
+    .preview-head {
+      flex: none;
+      align-items: center;
+      margin: 0;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(var(--mdui-color-outline-variant), 0.55);
+    }
+
+    .preview-title {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preview-tools {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 1px;
+      margin-right: -6px;
+    }
+
+    .preview-tools mdui-tooltip { display: inline-flex; }
+
+    .preview-tools mdui-button-icon {
+      --shape-corner: var(--mdui-shape-corner-full);
+      color: rgb(var(--mdui-color-on-surface-variant));
+    }
+
+    .preview-tools mdui-button-icon:hover { color: rgb(var(--mdui-color-on-surface)); }
+
+    .zoom-level {
+      min-width: 46px;
+      height: 32px;
+      padding: 0 6px;
+      border: 0;
+      border-radius: var(--mdui-shape-corner-full);
+      background: transparent;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-family: var(--font-mono);
+      font-size: var(--mdui-typescale-label-medium-size);
+      line-height: var(--mdui-typescale-label-medium-line-height);
+      letter-spacing: var(--mdui-typescale-label-medium-tracking);
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition:
+        background var(--mdui-motion-duration-short4, 200ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+        color var(--mdui-motion-duration-short4, 200ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    .zoom-level:hover { background: rgba(var(--mdui-color-on-surface), var(--mdui-state-layer-hover)); color: rgb(var(--mdui-color-on-surface)); }
+    .zoom-level:focus-visible { outline: 2px solid rgb(var(--mdui-color-primary)); outline-offset: 1px; }
+    .zoom-level:disabled { opacity: 0.38; cursor: default; background: transparent; }
+
+    .fullscreen-btn .icon-collapse { display: none; }
+    .preview-card:fullscreen .fullscreen-btn .icon-expand { display: none; }
+    .preview-card:fullscreen .fullscreen-btn .icon-collapse { display: block; }
+    .fullscreen-btn.is-fullscreen .icon-expand { display: none; }
+    .fullscreen-btn.is-fullscreen .icon-collapse { display: block; }
+
+    .preview-title h2 {
+      margin: 0;
+      font-size: var(--mdui-typescale-title-small-size);
+      font-weight: var(--mdui-typescale-title-small-weight);
+      line-height: var(--mdui-typescale-title-small-line-height);
+      letter-spacing: var(--mdui-typescale-title-small-tracking);
+    }
+
+    .stage-hint {
+      margin: 2px 0 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-size: var(--mdui-typescale-body-small-size);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    }
+
+    .stage-hint.is-error {
+      color: rgb(var(--mdui-color-error));
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+    }
+
+    .preview-stage {
+      position: relative;
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      justify-content: center;
+      height: auto;
+      min-height: 600px;
+      padding: var(--stage-pad, 20px);
+      overflow: hidden;
+      background-color: rgb(var(--mdui-color-surface-container-lowest));
+      background-image:
+        linear-gradient(45deg, rgba(var(--mdui-color-outline-variant), 0.16) 25%, transparent 25%, transparent 75%, rgba(var(--mdui-color-outline-variant), 0.16) 75%),
+        linear-gradient(45deg, rgba(var(--mdui-color-outline-variant), 0.16) 25%, transparent 25%, transparent 75%, rgba(var(--mdui-color-outline-variant), 0.16) 75%);
+      background-position: 0 0, 12px 12px;
+      background-size: 24px 24px;
+      box-shadow: inset 0 0 0 1px rgba(var(--mdui-color-outline-variant), 0.65);
+    }
+
+    .preview-stage.is-zoomed {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .preview-stage.is-panning { cursor: grabbing; }
+
+    .preview-canvas {
+      position: absolute;
+      inset: var(--stage-pad, 20px);
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transform: translate3d(var(--preview-pan-x, 0px), var(--preview-pan-y, 0px), 0) scale(var(--preview-zoom, 1));
+      transform-origin: center center;
+      transition: transform var(--mdui-motion-duration-medium2, 300ms) var(--mdui-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
+      will-change: transform;
+    }
+
+    .preview-canvas.no-transition { transition: none; }
+
+    .preview-stage::after {
+      content: "";
+      position: absolute;
+      inset: -35% 0 auto;
+      z-index: 2;
+      height: 34%;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(
+        180deg,
+        transparent,
+        rgba(var(--mdui-color-primary), 0.13) 45%,
+        transparent
+      );
+      transform: translateY(-120%);
+      transition: opacity var(--mdui-motion-duration-short4, 200ms)
+        var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    .tool-host.is-busy .preview-stage::after {
+      opacity: 1;
+      animation: preview-scan 1.35s linear infinite;
+    }
+
+    .preview-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: var(--mdui-shape-corner-extra-small);
+      box-shadow: var(--mdui-elevation-level4);
+      transition:
+        opacity var(--mdui-motion-duration-medium1, 250ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+        transform var(--mdui-motion-duration-medium1, 250ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+        filter var(--mdui-motion-duration-medium1, 250ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 46px;
+      height: 46px;
+      margin-bottom: 5px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(var(--mdui-color-outline-variant), 0.75);
+      border-radius: var(--mdui-shape-corner-medium);
+      background: rgba(var(--mdui-color-surface-container-lowest), 0.7);
+      color: rgb(var(--mdui-color-outline));
+    }
+
+    .empty-state > div:nth-child(2) {
+      color: rgb(var(--mdui-color-on-surface));
+      font-size: var(--mdui-typescale-body-small-size);
+      font-weight: var(--mdui-typescale-label-large-weight);
+      line-height: var(--mdui-typescale-body-small-line-height);
+    }
+
+    .empty-state span {
+      font-size: var(--mdui-typescale-body-small-size);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    }
+
+    .preview-foot {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 16px;
+      border-top: 1px solid rgba(var(--mdui-color-outline-variant), 0.55);
+    }
+
+    .preview-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-family: var(--font-mono);
+      font-size: var(--mdui-typescale-body-small-size);
+      line-height: var(--mdui-typescale-body-small-line-height);
+      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    }
+
+    .dot {
+      width: 3px;
+      height: 3px;
+      flex: none;
+      border-radius: var(--mdui-shape-corner-full);
+      background: rgb(var(--mdui-color-outline));
+    }
+
+    .download-btn {
+      flex: none;
+      --shape-corner: var(--mdui-shape-corner-small);
+    }
+
+    .preview-card:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      max-height: 100vh;
+      border-radius: var(--mdui-shape-corner-none);
+      --shape-corner: var(--mdui-shape-corner-none);
+      background: rgb(var(--mdui-color-surface-container-lowest));
+    }
+
+    .preview-card:fullscreen .preview-head {
+      padding: 14px 24px;
+    }
+
+    .preview-card:fullscreen .preview-stage {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+      --stage-pad: 24px;
+      animation: fullscreen-in var(--mdui-motion-duration-medium3, 350ms)
+        var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+    }
+
+    .preview-card:fullscreen .preview-foot {
+      padding: 12px 24px;
+    }
+
+    .preview-card.is-fullscreen-exiting .preview-stage {
+      animation: fullscreen-out var(--mdui-motion-duration-short4, 200ms)
+        var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) forwards;
+    }
+
+    .preview-card::backdrop {
+      background: rgba(var(--mdui-color-scrim), 0.62);
+      backdrop-filter: blur(4px);
+    }
+
+    .help-dialog::part(panel) {
+      width: calc(100vw - 32px);
+      max-width: 620px;
+    }
+
+    .help-content {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 58vh;
+      overflow: auto;
+      padding: 2px 0 4px;
+    }
+
+    .help-steps {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding-left: 18px;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-size: var(--mdui-typescale-body-medium-size);
+      line-height: var(--mdui-typescale-body-medium-line-height);
+      letter-spacing: var(--mdui-typescale-body-medium-tracking);
+    }
+
+    .help-steps li::marker {
+      color: rgb(var(--mdui-color-primary));
+      font-weight: var(--mdui-typescale-label-large-weight);
+    }
+
+    .help-section h3 {
+      margin: 0 0 5px;
+      color: rgb(var(--mdui-color-on-surface));
+      font-size: var(--mdui-typescale-title-small-size);
+      font-weight: var(--mdui-typescale-title-small-weight);
+      line-height: var(--mdui-typescale-title-small-line-height);
+      letter-spacing: var(--mdui-typescale-title-small-tracking);
+    }
+
+    .help-section p {
+      margin: 0;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-size: var(--mdui-typescale-body-medium-size);
+      line-height: var(--mdui-typescale-body-medium-line-height);
+      letter-spacing: var(--mdui-typescale-body-medium-tracking);
+    }
+
+    .help-close { --shape-corner: var(--mdui-shape-corner-small); }
+
+    @media (max-width: 1100px) {
+      .workspace { padding: 26px 24px 38px; }
+      .tool-grid { grid-template-columns: minmax(280px, 320px) minmax(0, 1fr); }
+    }
+
+    @media (max-width: 900px) {
+      .workspace { padding: 22px 16px 36px; }
+
+      .page-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+
+      .page-heading { width: 100%; }
+
+      .mode-switch { align-self: flex-start; }
+
+      .tool-grid { grid-template-columns: 1fr; }
+
+      .preview-stage { height: auto; min-height: 460px; }
+    }
+
+    @media (max-width: 620px) {
+      .workspace-title {
+        font-size: var(--mdui-typescale-title-large-size);
+        line-height: var(--mdui-typescale-title-large-line-height);
+        letter-spacing: var(--mdui-typescale-title-large-tracking);
+      }
+
+      .workspace-desc {
+        font-size: var(--mdui-typescale-body-small-size);
+        line-height: var(--mdui-typescale-body-small-line-height);
+        letter-spacing: var(--mdui-typescale-body-small-tracking);
+      }
+
+      .preview-head { flex-wrap: wrap; }
+      .preview-tools { margin-left: auto; }
+
+      .preview-stage { height: auto; min-height: 340px; --stage-pad: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <mdui-top-app-bar class="app-bar" variant="small" scroll-behavior="elevate">
+    <mdui-top-app-bar-title>
+      <span class="brand">
+        <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand-name">GilbertIMG</span>
+      </span>
+    </mdui-top-app-bar-title>
+
+    <div class="bar-spacer"></div>
+    <mdui-button-icon class="help-open" aria-label="使用说明" title="使用说明">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M9.6 9.2a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 1.9-2.5 3.5"/>
+        <path d="M12 17.1h.01"/>
+      </svg>
+    </mdui-button-icon>
+
+    <mdui-button-icon class="theme-toggle" aria-label="切换深色模式">
+      <svg class="icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/>
+      </svg>
+      <svg class="icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>
+      </svg>
+    </mdui-button-icon>
+  </mdui-top-app-bar>
+
+  <main class="workspace" data-mode="encrypt">
+    <header class="page-head">
+      <div class="page-heading">
+        <div class="crumbs">
+Gilbert</div>
+        <h1 class="workspace-title">加密工作区</h1>
+        <p class="workspace-desc">载入原图，按 key 与处理次数平移像素；每次点击在当前结果上继续叠加。</p>
+      </div>
+
+      <mdui-segmented-button-group class="mode-switch" selects="single" value="encrypt" aria-label="工作模式">
+        <mdui-segmented-button value="encrypt">加密</mdui-segmented-button>
+        <mdui-segmented-button value="decrypt">解密</mdui-segmented-button>
+      </mdui-segmented-button-group>
+    </header>
+
+    <section class="workspace-panels" aria-label="图片混淆工作区">
+      <div id="panel-encrypt" class="tool-host"></div>
+      <div id="panel-decrypt" class="tool-host" hidden></div>
+    </section>
+  </main>
+
+  <mdui-dialog class="help-dialog" close-on-overlay-click close-on-esc headline="使用说明">
+    <div class="help-content">
+      <section class="help-section">
+        <h3>使用流程</h3>
+        <ol class="help-steps">
+          <li>选择“加密”或“解密”模式。</li>
+          <li>拖入图片、点击选择，或直接 Ctrl+V 粘贴。</li>
+          <li>设置 key，并填写每次要执行的处理次数。</li>
+          <li>点击开始；再次点击会在当前结果上继续累加。完成后可缩放、拖动或全屏查看，再下载结果。</li>
+        </ol>
+      </section>
+
+      <section class="help-section">
+        <h3>简单原理</h3>
+        <p>把图片像素按 Gilbert 曲线重新排序，再整体平移一段距离；key 决定平移量，处理次数决定平移多少轮。</p>
+        <p>解密就是反向平移，必须使用与加密相同的 key 和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。</p>
+      </section>
+    </div>
+    <mdui-button class="help-close" slot="action" variant="text">关闭</mdui-button>
+  </mdui-dialog>
+
+  <template id="tool-template">
+    <div class="tool-grid">
+      <div class="control-stack">
+        <mdui-card class="panel-card" variant="filled">
+          <div class="card-head">
+            <span class="step">01</span>
+            <div>
+              <h2>选择图片</h2>
+              <p>拖放、点击选择，或直接 Ctrl+V 粘贴</p>
+            </div>
+          </div>
+
+          <div class="drop" tabindex="0" role="button" aria-label="选择图片">
+            <div class="drop-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <path d="M21 15l-5-5L5 21"/>
+              </svg>
+            </div>
+            <div class="drop-title">把图片拖到这里</div>
+            <div class="drop-sub">或 <span class="link">点击选择文件</span> · 支持剪贴板粘贴</div>
+            <input type="file" accept="image/*" hidden>
+          </div>
+
+          <div class="file-row" hidden>
+            <img class="file-thumb" alt="">
+            <div class="file-info">
+              <div class="file-name"></div>
+              <div class="file-meta"></div>
+            </div>
+            <mdui-button class="change-btn" variant="text">更换</mdui-button>
+          </div>
+        </mdui-card>
+
+        <mdui-card class="panel-card" variant="filled">
+          <div class="card-head">
+            <span class="step">02</span>
+            <div>
+              <h2>设置参数</h2>
+              <p>key 决定位移，次数决定单次叠加轮数</p>
+            </div>
+          </div>
+
+          <div class="param-body">
+            <div class="field-group">
+              <mdui-text-field
+                class="key-field"
+                variant="outlined"
+                label="平移系数 key"
+                type="number"
+                value="1"
+                step="0.001"
+                min="0.001"
+                max="1.617"
+              >
+                <span slot="suffix" class="key-suffix">
+                  <button type="button" class="key-dice" aria-label="随机生成平移系数" title="随机生成">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="4"/>
+                      <circle cx="8" cy="8" r="1.15" fill="currentColor" stroke="none"/>
+                      <circle cx="16" cy="8" r="1.15" fill="currentColor" stroke="none"/>
+                      <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>
+                      <circle cx="8" cy="16" r="1.15" fill="currentColor" stroke="none"/>
+                      <circle cx="16" cy="16" r="1.15" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </button>
+                </span>
+              </mdui-text-field>
+              <div class="field-helper">有效范围 0 &lt; key &lt; 1.618，默认 1</div>
+            </div>
+
+            <div class="count-block">
+              <mdui-text-field
+                class="count-field"
+                variant="outlined"
+                label="处理次数"
+                type="number"
+                value="1"
+                min="1"
+                max="999999"
+                step="1"
+                aria-label="处理次数"
+              >
+                <span slot="suffix" class="count-suffix">
+                  <span>次</span>
+                  <span class="count-stepper">
+                    <button type="button" class="count-step" data-step="1" aria-label="增加处理次数">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+                    </button>
+                    <button type="button" class="count-step" data-step="-1" aria-label="减少处理次数">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                  </span>
+                </span>
+              </mdui-text-field>
+              <div class="field-helper count-helper-row">
+                <span>每次点击按此数值累加</span>
+              </div>
+            </div>
+
+            <div class="lossless-row">
+              <mdui-checkbox class="lossless-check">无损输出（PNG）</mdui-checkbox>
+              <span class="lossless-help">不产生压缩损失，文件体积更大</span>
+            </div>
+
+            <mdui-button class="run-btn" variant="filled" full-width disabled>
+              <mdui-icon slot="icon" class="icon-lock">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              </mdui-icon>
+              <mdui-icon slot="icon" class="icon-unlock" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></svg>
+              </mdui-icon>
+              <mdui-circular-progress class="run-progress" slot="icon" value="0" max="100" hidden></mdui-circular-progress>
+              <span class="run-label">开始加密</span>
+            </mdui-button>
+
+            <mdui-button class="restore-btn" variant="text" full-width disabled>还原为原图</mdui-button>
+
+            <p class="mode-note">仅在本机浏览器内处理，不上传文件。</p>
+          </div>
+        </mdui-card>
+      </div>
+
+      <mdui-card class="panel-card preview-card" variant="filled">
+        <div class="card-head preview-head">
+          <span class="step">03</span>
+          <div class="preview-title">
+            <h2>结果预览</h2>
+            <p class="stage-hint" aria-live="polite">尚未处理</p>
+          </div>
+          <div class="preview-tools" role="group" aria-label="预览控制">
+            <mdui-tooltip content="缩小" placement="bottom">
+              <mdui-button-icon class="zoom-out" aria-label="缩小预览" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5M7.5 10.5h6"/>
+                </svg>
+              </mdui-button-icon>
+            </mdui-tooltip>
+            <button type="button" class="zoom-level" title="恢复到 100%" aria-label="重置预览缩放" disabled>100%</button>
+            <mdui-tooltip content="放大" placement="bottom">
+              <mdui-button-icon class="zoom-in" aria-label="放大预览" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5M7.5 10.5h6M10.5 7.5v6"/>
+                </svg>
+              </mdui-button-icon>
+            </mdui-tooltip>
+            <mdui-tooltip class="fullscreen-tip" content="全屏预览" placement="bottom">
+              <mdui-button-icon class="fullscreen-btn" aria-label="全屏预览" disabled>
+                <svg class="icon-expand" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>
+                </svg>
+                <svg class="icon-collapse" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>
+                </svg>
+              </mdui-button-icon>
+            </mdui-tooltip>
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <path d="M3 15l5-5 4.5 4.5M14 13l3-3 4 4"/>
+                <circle cx="8.5" cy="8.5" r="1.3"/>
+              </svg>
+            </div>
+            <div>处理结果会显示在这里</div>
+            <span>按原始分辨率处理，不经过页面缩放</span>
+          </div>
+          <div class="preview-canvas">
+            <img class="preview-img" alt="处理结果预览" hidden>
+          </div>
+        </div>
+
+        <div class="preview-foot">
+          <div class="preview-meta">
+            <span class="dim">—</span>
+            <span class="dot"></span>
+            <span class="size">—</span>
+          </div>
+          <mdui-button class="download-btn" variant="tonal" disabled>
+            <mdui-icon slot="icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>
+            </mdui-icon>
+            下载结果
+          </mdui-button>
+        </div>
+      </mdui-card>
+    </div>
+  </template>
+
+  <noscript>
+    <div style="padding:24px;text-align:center;">此页面需要启用 JavaScript 才能处理图片。</div>
+  </noscript>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const GOLDEN = (Math.sqrt(5) - 1) / 2;
+      const KEY_LIMIT = 1.618;
+      const KEY_MIN = 0.001;
+      const KEY_MAX = 1.617;
+      const KEY_RANDOM_STEPS = Math.round((KEY_MAX - KEY_MIN) * 1000) + 1;
+      const TIMES_MIN = 1;
+      const TIMES_MAX = 999999;
+      const CHUNK_PIXELS = 200000;
+      const MIN_BUSY_MS = 240;
+      const ZOOM_MIN = 0.25;
+      const ZOOM_MAX = 4;
+      const ZOOM_STEP = 0.25;
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+
+      const replayAnimation = (element, className) => {
+        if (!element) return;
+        element.classList.remove(className);
+        void element.offsetWidth;
+        element.classList.add(className);
+
+        const handleEnd = (event) => {
+          if (event.target !== element) return;
+          element.classList.remove(className);
+          element.removeEventListener("animationend", handleEnd);
+        };
+        element.addEventListener("animationend", handleEnd);
+      };
+
+      function clampInt(value, min, max, fallback) {
+        const number = Math.round(Number(value));
+        if (!Number.isFinite(number)) return fallback;
+        return Math.min(max, Math.max(min, number));
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+        const units = ["B", "KB", "MB", "GB"];
+        const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        const value = bytes / Math.pow(1024, index);
+        return `${value.toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+      }
+
+      function buildGilbertOrder(width, height) {
+        const positions = new Int32Array(width * height);
+        let cursor = 0;
+
+        function generate2d(x, y, ax, ay, bx, by) {
+          const w = Math.abs(ax + ay);
+          const h = Math.abs(bx + by);
+
+          const dax = Math.sign(ax);
+          const day = Math.sign(ay);
+          const dbx = Math.sign(bx);
+          const dby = Math.sign(by);
+
+          if (h === 1) {
+            for (let i = 0; i < w; i++) {
+              positions[cursor++] = y * width + x;
+              x += dax;
+              y += day;
+            }
+            return;
+          }
+
+          if (w === 1) {
+            for (let i = 0; i < h; i++) {
+              positions[cursor++] = y * width + x;
+              x += dbx;
+              y += dby;
+            }
+            return;
+          }
+
+          let ax2 = Math.floor(ax / 2);
+          let ay2 = Math.floor(ay / 2);
+          let bx2 = Math.floor(bx / 2);
+          let by2 = Math.floor(by / 2);
+
+          const w2 = Math.abs(ax2 + ay2);
+          const h2 = Math.abs(bx2 + by2);
+
+          if (2 * w > 3 * h) {
+            if ((w2 % 2) && w > 2) {
+              ax2 += dax;
+              ay2 += day;
+            }
+            generate2d(x, y, ax2, ay2, bx, by);
+            generate2d(x + ax2, y + ay2, ax - ax2, ay - ay2, bx, by);
+          } else {
+            if ((h2 % 2) && h > 2) {
+              bx2 += dbx;
+              by2 += dby;
+            }
+            generate2d(x, y, bx2, by2, ax2, ay2);
+            generate2d(x + bx2, y + by2, ax, ay, bx - bx2, by - by2);
+            generate2d(
+              x + (ax - dax) + (bx2 - dbx),
+              y + (ay - day) + (by2 - dby),
+              -bx2,
+              -by2,
+              -(ax - ax2),
+              -(ay - ay2)
+            );
+          }
+        }
+
+        if (width >= height) {
+          generate2d(0, 0, width, 0, 0, height);
+        } else {
+          generate2d(0, 0, 0, height, width, 0);
+        }
+
+        if (cursor !== positions.length) {
+          throw new Error("Gilbert 曲线生成异常");
+        }
+
+        return positions;
+      }
+
+      function decodeImage(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const image = new Image();
+          image.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(image);
+          };
+          image.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("图片解码失败，请换一张图片试试"));
+          };
+          image.src = url;
+        });
+      }
+
+      function canvasToBlob(canvas, type) {
+        let source = canvas;
+
+        if (type === "image/jpeg") {
+          source = document.createElement("canvas");
+          source.width = canvas.width;
+          source.height = canvas.height;
+          const context = source.getContext("2d");
+          context.fillStyle = "#ffffff";
+          context.fillRect(0, 0, source.width, source.height);
+          context.drawImage(canvas, 0, 0);
+        }
+
+        return new Promise((resolve, reject) => {
+          source.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error(type === "image/png" ? "PNG 导出失败" : "JPEG 导出失败"));
+          }, type, type === "image/jpeg" ? 1 : undefined);
+        });
+      }
+
+      function nextFrame() {
+        return new Promise((resolve) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => resolve());
+          });
+        });
+      }
+
+      class ScrambleTool {
+        constructor(root, mode) {
+          this.root = root;
+          this.mode = mode;
+          this.file = null;
+          this.sourceImage = null;
+          this.workingCanvas = null;
+          this.totalCount = 0;
+          this.sourceW = 0;
+          this.sourceH = 0;
+          this.originalUrl = "";
+          this.resultUrl = "";
+          this.resultBlob = null;
+          this.resultName = "";
+          this.busy = false;
+          this.cache = null;
+          this.zoom = 1;
+          this.panX = 0;
+          this.panY = 0;
+          this.panning = null;
+          this.diceTimer = 0;
+
+          this.el = {
+            drop: $(".drop", root),
+            input: $('input[type="file"]', root),
+            fileRow: $(".file-row", root),
+            thumb: $(".file-thumb", root),
+            fileName: $(".file-name", root),
+            fileMeta: $(".file-meta", root),
+            changeBtn: $(".change-btn", root),
+            keyField: $(".key-field", root),
+            keyDice: $(".key-dice", root),
+            countField: $(".count-field", root),
+            countSteps: Array.from(root.querySelectorAll(".count-step")),
+            lossless: $(".lossless-check", root),
+            runBtn: $(".run-btn", root),
+            runLabel: $(".run-label", root),
+            runProgress: $(".run-progress", root),
+            restoreBtn: $(".restore-btn", root),
+            previewImg: $(".preview-img", root),
+            previewCanvas: $(".preview-canvas", root),
+            previewCard: $(".preview-card", root),
+            previewStage: $(".preview-stage", root),
+            emptyState: $(".empty-state", root),
+            zoomOut: $(".zoom-out", root),
+            zoomIn: $(".zoom-in", root),
+            zoomLevel: $(".zoom-level", root),
+            fullscreenBtn: $(".fullscreen-btn", root),
+            fullscreenTip: $(".fullscreen-tip", root),
+            stageHint: $(".stage-hint", root),
+            dim: $(".dim", root),
+            size: $(".size", root),
+            downloadBtn: $(".download-btn", root),
+            iconLock: $(".icon-lock", root),
+            iconUnlock: $(".icon-unlock", root)
+          };
+
+          this.applyMode();
+          this.bindEvents();
+          this.updateStepperState();
+          this.applyZoom(false);
+          this.syncPreviewTools();
+        }
+
+        applyMode() {
+          const isEncrypt = this.mode === "encrypt";
+          this.root.dataset.mode = this.mode;
+          this.el.runLabel.textContent = this.busy
+            ? (isEncrypt ? "正在加密" : "正在解密")
+            : (isEncrypt ? "开始加密" : "开始解密");
+          this.el.restoreBtn.textContent = isEncrypt ? "还原为原图" : "还原为载入图";
+          this.el.iconLock.hidden = this.busy || !isEncrypt;
+          this.el.iconUnlock.hidden = this.busy || isEncrypt;
+          this.el.runProgress.hidden = !this.busy;
+
+          this.el.keyDice.disabled = this.busy || !isEncrypt;
+          this.el.keyDice.title = isEncrypt ? "随机生成" : "解密时需使用原 key";
+        }
+
+        bindEvents() {
+          const { el } = this;
+
+          el.drop.addEventListener("click", () => el.input.click());
+          el.drop.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              el.input.click();
+            }
+          });
+
+          el.input.addEventListener("change", () => {
+            const file = el.input.files && el.input.files[0];
+            if (file) this.loadFile(file);
+            el.input.value = "";
+          });
+
+          el.changeBtn.addEventListener("click", () => el.input.click());
+
+          ["dragenter", "dragover"].forEach((type) => {
+            el.drop.addEventListener(type, (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              el.drop.classList.add("dragover");
+            });
+          });
+
+          ["dragleave", "dragend"].forEach((type) => {
+            el.drop.addEventListener(type, (event) => {
+              event.preventDefault();
+              el.drop.classList.remove("dragover");
+            });
+          });
+
+          el.drop.addEventListener("drop", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            el.drop.classList.remove("dragover");
+            const file = event.dataTransfer && event.dataTransfer.files[0];
+            if (file) this.loadFile(file);
+          });
+
+          el.countField.addEventListener("input", () => {
+            this.updateStepperState();
+          });
+
+          el.countField.addEventListener("change", () => {
+            const value = clampInt(el.countField.value, TIMES_MIN, TIMES_MAX, 1);
+            el.countField.value = String(value);
+            this.updateStepperState();
+          });
+
+          el.countSteps.forEach((button) => {
+            button.addEventListener("click", () => {
+              if (this.busy) return;
+              this.bumpCount(Number(button.dataset.step) || 0);
+            });
+          });
+
+          el.keyDice.addEventListener("click", () => this.randomizeKey());
+
+          el.runBtn.addEventListener("click", () => this.run());
+          el.restoreBtn.addEventListener("click", () => this.restore());
+          el.downloadBtn.addEventListener("click", () => this.download());
+
+          el.zoomOut.addEventListener("click", () => this.setZoom(this.zoom - ZOOM_STEP));
+          el.zoomIn.addEventListener("click", () => this.setZoom(this.zoom + ZOOM_STEP));
+          el.zoomLevel.addEventListener("click", () => this.resetZoom());
+          el.fullscreenBtn.addEventListener("click", () => this.toggleFullscreen());
+
+          el.previewStage.addEventListener("pointerdown", (event) => this.startPan(event));
+          el.previewStage.addEventListener("pointermove", (event) => this.movePan(event));
+          el.previewStage.addEventListener("pointerup", (event) => this.endPan(event));
+          el.previewStage.addEventListener("pointercancel", (event) => this.endPan(event));
+          el.previewStage.addEventListener("dblclick", () => {
+            if (this.file) this.resetZoom();
+          });
+          el.previewStage.addEventListener("wheel", (event) => {
+            if (!this.file || !(event.ctrlKey || event.metaKey)) return;
+            event.preventDefault();
+            this.setZoom(this.zoom + (event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+          }, { passive: false });
+          document.addEventListener("fullscreenchange", () => this.syncFullscreen());
+        }
+
+        randomizeKey() {
+          if (this.busy || this.mode === "decrypt") return;
+
+          const index = Math.floor(Math.random() * KEY_RANDOM_STEPS);
+          const text = (KEY_MIN + index / 1000).toFixed(3);
+          this.el.keyField.value = text;
+
+          if (this.el.stageHint.classList.contains("is-error")) {
+            this.setStageHint(`已随机生成 key ${text}`);
+          }
+
+          const dice = this.el.keyDice;
+          window.clearTimeout(this.diceTimer);
+          dice.classList.remove("is-rolling");
+          void dice.offsetWidth;
+          dice.classList.add("is-rolling");
+          this.diceTimer = window.setTimeout(() => dice.classList.remove("is-rolling"), 430);
+        }
+
+        bumpCount(delta) {
+          const current = clampInt(this.el.countField.value, TIMES_MIN, TIMES_MAX, 1);
+          const next = Math.min(TIMES_MAX, Math.max(TIMES_MIN, current + delta));
+          if (next === current) return;
+          this.el.countField.value = String(next);
+          this.updateStepperState();
+        }
+
+        updateStepperState() {
+          const value = clampInt(this.el.countField.value, TIMES_MIN, TIMES_MAX, 1);
+          this.el.countSteps.forEach((button) => {
+            const step = Number(button.dataset.step);
+            button.disabled = this.busy || (step > 0 ? value >= TIMES_MAX : value <= TIMES_MIN);
+          });
+        }
+
+        ensureWorkingCanvas() {
+          if (
+            !this.workingCanvas ||
+            this.workingCanvas.width !== this.sourceW ||
+            this.workingCanvas.height !== this.sourceH
+          ) {
+            this.workingCanvas = document.createElement("canvas");
+            this.workingCanvas.width = this.sourceW;
+            this.workingCanvas.height = this.sourceH;
+          }
+        }
+
+        drawSource() {
+          this.ensureWorkingCanvas();
+          const context = this.workingCanvas.getContext("2d", { willReadFrequently: true });
+          context.clearRect(0, 0, this.sourceW, this.sourceH);
+          context.drawImage(this.sourceImage, 0, 0);
+        }
+
+        readKey() {
+          const key = Number(this.el.keyField.value);
+          if (!Number.isFinite(key) || key <= 0 || key >= KEY_LIMIT) {
+            throw new Error(`平移系数需满足 0 < key < ${KEY_LIMIT}`);
+          }
+          return key;
+        }
+
+        readParams() {
+          const key = this.readKey();
+          const times = clampInt(this.el.countField.value, TIMES_MIN, TIMES_MAX, 1);
+          this.el.countField.value = String(times);
+          this.updateStepperState();
+          return { key, times };
+        }
+
+        async loadFile(file) {
+          if (!file || !file.type || !file.type.startsWith("image/")) {
+            this.showError("请选择图片文件");
+            return;
+          }
+
+          try {
+            const image = await decodeImage(file);
+            const width = image.naturalWidth;
+            const height = image.naturalHeight;
+            if (!width || !height) throw new Error("无法读取图片尺寸");
+
+            this.releaseResult();
+            if (this.originalUrl) URL.revokeObjectURL(this.originalUrl);
+
+            this.file = file;
+            this.sourceImage = image;
+            this.sourceW = width;
+            this.sourceH = height;
+            this.originalUrl = URL.createObjectURL(file);
+            this.totalCount = 0;
+            this.drawSource();
+            this.zoom = 1;
+            this.panX = 0;
+            this.panY = 0;
+            this.applyZoom(false);
+
+            this.el.drop.hidden = true;
+            this.el.fileRow.hidden = false;
+            this.el.thumb.src = this.originalUrl;
+            this.el.fileName.textContent = file.name || "剪贴板图片";
+            this.el.fileMeta.textContent = `${width} × ${height} · ${formatBytes(file.size)}`;
+            replayAnimation(this.el.fileRow, "is-in");
+
+            this.showOriginal("已载入图片，等待处理");
+            this.el.restoreBtn.disabled = true;
+            this.el.runBtn.disabled = false;
+          } catch (error) {
+            console.error(error);
+            this.showError(error.message || "图片载入失败");
+          }
+        }
+
+        showOriginal(hint) {
+          this.releaseResult();
+          this.el.previewImg.src = this.originalUrl;
+          this.el.previewImg.hidden = false;
+          this.el.emptyState.hidden = true;
+          this.setStageHint(hint);
+          this.animatePreview();
+          this.el.dim.textContent = `${this.sourceW} × ${this.sourceH}`;
+          this.el.size.textContent = `${formatBytes(this.file ? this.file.size : 0)} · 原文件`;
+          this.el.downloadBtn.disabled = true;
+          this.el.restoreBtn.disabled = true;
+          this.applyZoom(false);
+          this.syncPreviewTools();
+        }
+
+        setStageHint(text) {
+          this.el.stageHint.textContent = text;
+          this.el.stageHint.removeAttribute("title");
+          this.el.stageHint.classList.remove("is-error");
+        }
+
+        showError(message) {
+          const text = String(message || "处理失败").trim() || "处理失败";
+          this.el.stageHint.textContent = text;
+          this.el.stageHint.title = text;
+          this.el.stageHint.classList.add("is-error");
+        }
+
+        async waitForImage(image) {
+          if (!image.complete) {
+            await new Promise((resolve, reject) => {
+              const onLoad = () => {
+                image.removeEventListener("load", onLoad);
+                image.removeEventListener("error", onError);
+                resolve();
+              };
+              const onError = () => {
+                image.removeEventListener("load", onLoad);
+                image.removeEventListener("error", onError);
+                reject(new Error("结果预览加载失败"));
+              };
+              image.addEventListener("load", onLoad);
+              image.addEventListener("error", onError);
+            });
+          }
+
+          if (!image.naturalWidth) throw new Error("结果预览加载失败");
+
+          if (typeof image.decode === "function") {
+            try {
+              await image.decode();
+            } catch (error) {
+            }
+          }
+        }
+
+        animatePreview() {
+          const image = this.el.previewImg;
+          const start = () => replayAnimation(image, "is-in");
+          if (image.complete && image.naturalWidth > 0) start();
+          else image.addEventListener("load", start, { once: true });
+        }
+
+        syncPreviewTools() {
+          const ready = Boolean(this.file && this.el.previewImg.src && !this.el.previewImg.hidden);
+          this.el.zoomLevel.textContent = `${Math.round(this.zoom * 100)}%`;
+          this.el.zoomLevel.disabled = !ready;
+          this.el.zoomOut.disabled = !ready || this.zoom <= ZOOM_MIN + 0.001;
+          this.el.zoomIn.disabled = !ready || this.zoom >= ZOOM_MAX - 0.001;
+          this.el.fullscreenBtn.disabled = !ready;
+        }
+
+        applyZoom(animated = true) {
+          const stage = this.el.previewStage;
+          const canvas = this.el.previewCanvas;
+          if (!stage || !canvas) return;
+
+          const style = getComputedStyle(stage);
+          const pad = parseFloat(style.getPropertyValue("--stage-pad")) || 20;
+          const rect = stage.getBoundingClientRect();
+          const availableW = Math.max(0, rect.width - pad * 2);
+          const availableH = Math.max(0, rect.height - pad * 2);
+          const imageW = this.el.previewImg.offsetWidth || 0;
+          const imageH = this.el.previewImg.offsetHeight || 0;
+          const maxX = Math.max(0, (imageW * this.zoom - availableW) / 2);
+          const maxY = Math.max(0, (imageH * this.zoom - availableH) / 2);
+
+          this.panX = Math.min(maxX, Math.max(-maxX, this.panX));
+          this.panY = Math.min(maxY, Math.max(-maxY, this.panY));
+
+          canvas.style.setProperty("--preview-zoom", this.zoom.toFixed(3));
+          canvas.style.setProperty("--preview-pan-x", `${this.panX.toFixed(1)}px`);
+          canvas.style.setProperty("--preview-pan-y", `${this.panY.toFixed(1)}px`);
+          canvas.classList.toggle("no-transition", !animated);
+          if (!animated) {
+            requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.remove("no-transition")));
+          }
+
+          stage.classList.toggle("is-zoomed", this.zoom > 1.001 && Boolean(this.file));
+          this.syncPreviewTools();
+        }
+
+        setZoom(next) {
+          if (!this.file) return;
+          const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+          const rounded = Math.round(clamped / ZOOM_STEP) * ZOOM_STEP;
+          if (Math.abs(rounded - this.zoom) < 0.001) return;
+          this.zoom = rounded;
+          this.applyZoom();
+        }
+
+        resetZoom() {
+          this.zoom = 1;
+          this.panX = 0;
+          this.panY = 0;
+          this.applyZoom();
+        }
+
+        startPan(event) {
+          if (!this.file || this.zoom <= 1.001 || event.button !== 0) return;
+          if (event.target instanceof Element && event.target.closest(".preview-tools")) return;
+
+          this.panning = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            panX: this.panX,
+            panY: this.panY
+          };
+          this.el.previewStage.classList.add("is-panning");
+          this.el.previewCanvas.classList.add("no-transition");
+          try {
+            this.el.previewStage.setPointerCapture(event.pointerId);
+          } catch (error) {
+          }
+          event.preventDefault();
+        }
+
+        movePan(event) {
+          if (!this.panning || event.pointerId !== this.panning.id) return;
+          this.panX = this.panning.panX + event.clientX - this.panning.x;
+          this.panY = this.panning.panY + event.clientY - this.panning.y;
+          this.applyZoom(false);
+        }
+
+        endPan(event) {
+          if (!this.panning || (event && event.pointerId !== this.panning.id)) return;
+          this.panning = null;
+          this.el.previewStage.classList.remove("is-panning");
+          this.el.previewCanvas.classList.remove("no-transition");
+          this.applyZoom();
+        }
+
+        async toggleFullscreen() {
+          if (!this.file) return;
+          const card = this.el.previewCard;
+
+          try {
+            if (document.fullscreenElement === card) {
+              card.classList.add("is-fullscreen-exiting");
+              await new Promise((resolve) => setTimeout(resolve, 200));
+              await document.exitFullscreen();
+            } else {
+              if (document.fullscreenElement) await document.exitFullscreen();
+              await card.requestFullscreen({ navigationUI: "hide" });
+            }
+          } catch (error) {
+            card.classList.remove("is-fullscreen-exiting");
+            this.showError("当前浏览器不支持全屏预览");
+          }
+        }
+
+        syncFullscreen() {
+          if (!this.el.previewCard) return;
+          const active = document.fullscreenElement === this.el.previewCard;
+          this.el.previewCard.classList.toggle("is-fullscreen", active);
+          this.el.fullscreenBtn.classList.toggle("is-fullscreen", active);
+          this.el.fullscreenBtn.setAttribute("aria-label", active ? "退出全屏预览" : "全屏预览");
+          if (this.el.fullscreenTip) this.el.fullscreenTip.setAttribute("content", active ? "退出全屏" : "全屏预览");
+          if (!active) this.el.previewCard.classList.remove("is-fullscreen-exiting");
+          requestAnimationFrame(() => this.applyZoom(false));
+        }
+
+        restore() {
+          if (!this.file || this.busy) return;
+          this.drawSource();
+          this.totalCount = 0;
+          this.showOriginal(
+            this.mode === "encrypt"
+              ? "已还原为载入时的原图"
+              : "已还原为载入的混淆图"
+          );
+        }
+
+        getPositions(width, height) {
+          if (this.cache && this.cache.width === width && this.cache.height === height) {
+            return this.cache.positions;
+          }
+          const positions = buildGilbertOrder(width, height);
+          this.cache = { width, height, positions };
+          return positions;
+        }
+
+        async permuteCanvas(canvas, shift) {
+          const width = canvas.width;
+          const height = canvas.height;
+          const total = width * height;
+          const normalized = ((shift % total) + total) % total;
+
+          if (normalized === 0) {
+            this.setProgress(100);
+            return;
+          }
+
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          const source = context.getImageData(0, 0, width, height).data;
+          const target = new ImageData(width, height);
+          const targetData = target.data;
+          const positions = this.getPositions(width, height);
+          const encrypting = this.mode === "encrypt";
+
+          for (let start = 0; start < total; start += CHUNK_PIXELS) {
+            const end = Math.min(start + CHUNK_PIXELS, total);
+
+            if (encrypting) {
+              for (let i = start; i < end; i++) {
+                let j = i + normalized;
+                if (j >= total) j -= total;
+                const from = positions[i] << 2;
+                const to = positions[j] << 2;
+                targetData[to] = source[from];
+                targetData[to + 1] = source[from + 1];
+                targetData[to + 2] = source[from + 2];
+                targetData[to + 3] = source[from + 3];
+              }
+            } else {
+              for (let i = start; i < end; i++) {
+                let j = i + normalized;
+                if (j >= total) j -= total;
+                const from = positions[j] << 2;
+                const to = positions[i] << 2;
+                targetData[to] = source[from];
+                targetData[to + 1] = source[from + 1];
+                targetData[to + 2] = source[from + 2];
+                targetData[to + 3] = source[from + 3];
+              }
+            }
+
+            this.setProgress(Math.round((end / total) * 100));
+
+            if (end < total) {
+              await nextFrame();
+            }
+          }
+
+          context.putImageData(target, 0, 0);
+        }
+
+        async run() {
+          if (this.busy) return;
+          if (!this.file) {
+            this.showError("请先选择图片");
+            return;
+          }
+
+          let key;
+          let times;
+          try {
+            ({ key, times } = this.readParams());
+          } catch (error) {
+            this.el.keyField.focus();
+            this.showError(error.message || "参数无效");
+            return;
+          }
+
+          const lossless = Boolean(this.el.lossless.checked);
+
+          this.setStageHint(this.mode === "encrypt" ? "正在加密…" : "正在解密…");
+          this.setBusy(true);
+          this.setProgress(0);
+          const startedAt = performance.now();
+          let succeeded = false;
+
+          try {
+            await nextFrame();
+
+            if (!this.workingCanvas) this.drawSource();
+
+            const width = this.sourceW;
+            const height = this.sourceH;
+            const total = width * height;
+            const offset = Math.round(GOLDEN * total * key);
+            if (offset % total === 0) {
+              throw new Error("位移为 0，请增大 key");
+            }
+
+            const shift = (offset * times) % total;
+
+            await this.permuteCanvas(this.workingCanvas, shift);
+            this.totalCount += times;
+
+            const blob = await canvasToBlob(this.workingCanvas, lossless ? "image/png" : "image/jpeg");
+            await this.showResult(blob, width, height, times, this.totalCount, key, lossless);
+            succeeded = true;
+          } catch (error) {
+            console.error(error);
+            this.showError(error.message || "处理失败");
+          } finally {
+            if (succeeded) {
+              const remaining = MIN_BUSY_MS - (performance.now() - startedAt);
+              if (remaining > 0) {
+                await new Promise((resolve) => setTimeout(resolve, remaining));
+              }
+            }
+            this.setBusy(false);
+          }
+        }
+
+        async showResult(blob, width, height, times, total, key, lossless) {
+          this.releaseResult();
+
+          const format = lossless ? "PNG" : "JPEG";
+          const extension = lossless ? "png" : "jpg";
+          this.resultBlob = blob;
+          this.resultUrl = URL.createObjectURL(blob);
+          this.resultName = `${this.mode === "encrypt" ? "encrypted" : "decrypted"}-${width}x${height}-k${key}-x${total}.${extension}`;
+
+          this.el.previewImg.src = this.resultUrl;
+          this.el.previewImg.hidden = false;
+          this.el.emptyState.hidden = true;
+          await this.waitForImage(this.el.previewImg);
+          this.setStageHint(`本次 ${times} 次 · 累计 ${total} 次 · key ${key} · ${format}`);
+          this.el.dim.textContent = `${width} × ${height}`;
+          this.el.size.textContent = `${format} · ${formatBytes(blob.size)}`;
+          this.animatePreview();
+          this.el.downloadBtn.disabled = false;
+          this.el.restoreBtn.disabled = false;
+          this.syncPreviewTools();
+        }
+
+        setBusy(busy) {
+          this.busy = busy;
+          this.root.classList.toggle("is-busy", busy);
+
+          if (busy) this.el.runBtn.setAttribute("aria-busy", "true");
+          else this.el.runBtn.removeAttribute("aria-busy");
+
+          this.el.runBtn.disabled = busy || !this.file;
+          this.el.keyField.disabled = busy;
+          this.el.keyDice.disabled = busy || this.mode === "decrypt";
+          this.el.countField.disabled = busy;
+          this.updateStepperState();
+          this.el.lossless.disabled = busy;
+          this.el.restoreBtn.disabled = busy || this.totalCount === 0;
+          this.applyMode();
+        }
+
+        setProgress(percent) {
+          const value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+          this.el.runProgress.value = value;
+          const action = this.mode === "encrypt" ? "加密" : "解密";
+          this.el.runLabel.textContent = `${action}中 ${value}%`;
+        }
+
+        download() {
+          if (!this.resultBlob || !this.resultUrl) {
+            this.showError("请先生成结果");
+            return;
+          }
+          const link = document.createElement("a");
+          link.href = this.resultUrl;
+          link.download = this.resultName;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }
+
+        releaseResult() {
+          if (this.resultUrl) {
+            URL.revokeObjectURL(this.resultUrl);
+            this.resultUrl = "";
+          }
+          this.resultBlob = null;
+        }
+      }
+
+      const template = $("#tool-template");
+      const hosts = {
+        encrypt: $("#panel-encrypt"),
+        decrypt: $("#panel-decrypt")
+      };
+
+      const tools = {};
+      Object.keys(hosts).forEach((mode) => {
+        hosts[mode].appendChild(template.content.cloneNode(true));
+        tools[mode] = new ScrambleTool(hosts[mode], mode);
+      });
+
+      try {
+        mdui.setColorScheme("#b3245c", { target: hosts.decrypt });
+      } catch (error) {
+        console.warn("解密区配色设置失败", error);
+      }
+
+      let activeMode = "encrypt";
+      let modeInitialized = false;
+
+      const modeSwitch = $(".mode-switch");
+      const workspace = $(".workspace");
+      const workspaceTitle = $(".workspace-title");
+      const workspaceDesc = $(".workspace-desc");
+
+      function setMode(mode) {
+        if (mode !== "encrypt" && mode !== "decrypt") return;
+        activeMode = mode;
+
+        hosts.encrypt.hidden = mode !== "encrypt";
+        hosts.decrypt.hidden = mode !== "decrypt";
+        workspace.dataset.mode = mode;
+
+        if (modeInitialized) replayAnimation(hosts[mode], "panel-enter");
+        modeInitialized = true;
+
+        if (modeSwitch.value !== mode) modeSwitch.value = mode;
+
+        if (workspaceTitle) {
+          workspaceTitle.textContent = mode === "encrypt" ? "加密工作区" : "解密工作区";
+        }
+        if (workspaceDesc) {
+          workspaceDesc.textContent = mode === "encrypt"
+            ? "载入原图，按 key 与处理次数平移像素；每次点击在当前结果上继续叠加。"
+            : "载入混淆图，用相同 key 与处理次数逐次还原；每次点击在当前结果上继续叠加。";
+        }
+      }
+
+      modeSwitch.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const button = target.closest("mdui-segmented-button");
+        if (!button || !modeSwitch.contains(button)) return;
+        if (button.value === activeMode) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }, true);
+
+      modeSwitch.addEventListener("change", () => {
+        const next = modeSwitch.value;
+        if (next !== "encrypt" && next !== "decrypt") {
+          modeSwitch.value = activeMode;
+          const activeButton = modeSwitch.querySelector(`mdui-segmented-button[value="${activeMode}"]`);
+          if (activeButton) activeButton.selected = true;
+          return;
+        }
+        setMode(next);
+      });
+      setMode("encrypt");
+
+      const helpDialog = $(".help-dialog");
+      $(".help-open").addEventListener("click", () => {
+        helpDialog.open = true;
+      });
+      $(".help-close").addEventListener("click", () => {
+        helpDialog.open = false;
+      });
+
+      document.addEventListener("paste", (event) => {
+        const items = event.clipboardData && event.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type && item.type.startsWith("image/")) {
+            const file = item.getAsFile();
+            if (file) {
+              event.preventDefault();
+              tools[activeMode].loadFile(file);
+            }
+            break;
+          }
+        }
+      });
+
+      ["dragover", "drop"].forEach((type) => {
+        document.addEventListener(type, (event) => {
+          const target = event.target;
+          if (target instanceof Element && !target.closest(".drop")) {
+            event.preventDefault();
+          } else if (!(target instanceof Element)) {
+            event.preventDefault();
+          }
+        });
+      });
+
+      const root = document.documentElement;
+
+      function syncThemeAttribute() {
+        const theme = mdui.getTheme();
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const dark = theme === "dark" || (theme === "auto" && prefersDark);
+        root.dataset.theme = dark ? "dark" : "light";
+        const toggle = $(".theme-toggle");
+        if (toggle) toggle.setAttribute("aria-label", dark ? "切换浅色模式" : "切换深色模式");
+      }
+
+      let savedTheme = null;
+      try {
+        savedTheme = localStorage.getItem("gilbert-theme");
+      } catch (error) {
+        console.warn("localStorage 不可用", error);
+      }
+      if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "auto") {
+        mdui.setTheme(savedTheme);
+      }
+      syncThemeAttribute();
+
+      $(".theme-toggle").addEventListener("click", () => {
+        const next = root.dataset.theme === "dark" ? "light" : "dark";
+        mdui.setTheme(next);
+        try {
+          localStorage.setItem("gilbert-theme", next);
+        } catch (error) {
+          console.warn("localStorage 不可用", error);
+        }
+        syncThemeAttribute();
+      });
+
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        if (mdui.getTheme() === "auto") syncThemeAttribute();
+      });
+
+      try {
+        mdui.setColorScheme("#4f1787");
+      } catch (error) {
+        console.warn("setColorScheme 不可用，使用默认配色", error);
+      }
+    })();
+  </script>
+</body>
+</html>
