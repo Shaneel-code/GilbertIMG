@@ -9,7 +9,7 @@
 <p>像素沿曲线平移，保留空间相关性，混淆后仍能被 JPEG 有效压缩。</p>
 
 <p>
-  <a href="https://shaneel-code.github.io/GilbertIMG/">
+  <a href="https://gilbertimg.pages.dev/">
     <img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-gilbertimg.pages.dev-4f1787?style=for-the-badge&logo=cloudflare&logoColor=white" alt="在线体验 GilbertIMG">
   </a>
 </p>
@@ -22,7 +22,6 @@
 
 </div>
 
-> 像素置换不是密码学加密，请勿用于保护敏感信息。
 
 ## 特性
 
@@ -37,7 +36,7 @@
 
 在线体验：[https://shaneel-code.github.io/GilbertIMG/](https://shaneel-code.github.io/GilbertIMG/)
 
-在线体验2：[gilbertimg.pages.dev](https://gilbertimg.pages.dev/)
+Cloudflare Pages ：[https://gilbertimg.pages.dev/](https://gilbertimg.pages.dev/)
 
 本地使用：直接用浏览器打开 `index/index.html`。无需安装依赖或构建；如需离线使用，请先本地化 MDUI 的 CSS / JS。
 
@@ -97,4 +96,4 @@ index/
 
 ## 许可证
 
-本项目以 [MIT License](https://opensource.org/license/mit) 发布。
+本项目以 [MIT License](https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE) 发布。
