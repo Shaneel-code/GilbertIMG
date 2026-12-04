@@ -1,11 +1,5 @@
 <div align="center">
 
-<p>
-  <a href="README.MD">简体中文</a> ·
-  <a href="README.zh-TW.md">繁體中文</a> ·
-  <a href="README.en.md">English</a>
-</p>
-
 <img src="favicon.png" width="88" height="88" alt="GilbertIMG">
 
 <h1>GilbertIMG</h1>
@@ -22,6 +16,7 @@
 
 <p>
   <a href="https://www.mdui.org/"><img src="https://img.shields.io/badge/MDUI-2-4f1787?style=flat-square" alt="MDUI 2"></a>
+  <a href="https://github.com/Shaneel-code/GilbertIMG"><img src="https://img.shields.io/badge/GitHub-Shaneel--code%2FGilbertIMG-181717?style=flat-square&logo=github" alt="GitHub 仓库"></a>
   <img src="https://img.shields.io/badge/%E7%BA%AF%E5%89%8D%E7%AB%AF-%E6%9C%AC%E5%9C%B0%E5%A4%84%E7%90%86-2e7d32?style=flat-square" alt="纯前端，本地处理">
   <a href="https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
 </p>
@@ -34,7 +29,7 @@
 - 纯前端处理，图片不会上传
 - Gilbert 曲线支持任意矩形尺寸
 - 自定义 `key` 与处理次数，支持累计处理
-- 加密、解密相互独立，可按相同参数反向还原
+- 混淆、解混淆相互独立，可按相同参数反向还原
 - 支持缩放、拖动和全屏预览
 - 默认 JPEG，质量 1；可切换 PNG 无损输出
 - 界面支持简体中文、繁體中文与 English
@@ -50,11 +45,11 @@
 | 上传 | 点击上传框、拖拽图片，或按 `Ctrl + V` 粘贴 |
 | 平移系数 | `0 < key < 1.618`，默认 `1`；骰子可随机取值 |
 | 处理次数 | 每次点击按该数值累加，范围 `1–999999` |
-| 开始 | 在当前结果上继续加密或解密 |
+| 开始 | 在当前结果上继续混淆或解混淆 |
 | 还原 | 回到本次载入的图片，并清零累计次数 |
 | 下载 | 保存当前结果；需要精确还原时勾选 PNG |
 
-解密需使用与加密相同的 `key` 和累计次数。中途换过 `key` 时，要按原来的分段参数逐步还原。
+解混淆需使用与混淆相同的 `key` 和累计次数。中途换过 `key` 时，要按原来的分段参数逐步还原。
 
 ## 算法
 
@@ -70,8 +65,8 @@ shift  = (offset × times) mod N
 3. 按顺序平移像素：
 
 ```text
-加密：dst[order[(i + shift) mod N]] = src[order[i]]
-解密：dst[order[i]] = src[order[(i + shift) mod N]]
+混淆：dst[order[(i + shift) mod N]] = src[order[i]]
+解混淆：dst[order[i]] = src[order[(i + shift) mod N]]
 ```
 
 同一 `key` 下多次处理会累加位移；JPEG 有损，需要逐像素还原时请使用 PNG。
@@ -92,3 +87,9 @@ shift  = (offset × times) mod N
 ## 许可证
 
 本项目以 [MIT License](https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE) 发布。
+
+<p align="center">
+  <a href="README.MD">简体中文</a> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.en.md">English</a>
+</p>

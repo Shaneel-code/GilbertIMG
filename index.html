@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no">
   <meta name="renderer" content="webkit">
-  <meta name="description" content="GilbertIMG：基于 Gilbert 空间填充曲线的图片像素混淆工具，支持自定义平移系数与处理次数，加密与解密相互独立，全部在浏览器本地完成。">
+  <meta name="description" content="GilbertIMG：基于 Gilbert 空间填充曲线的图片像素混淆工具，支持自定义平移系数与处理次数，混淆与解混淆相互独立，全部在浏览器本地完成。">
   <title>GilbertIMG · 图片混淆</title>
   <link rel="icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="favicon.png">
@@ -222,6 +222,23 @@
 
     .help-open svg { display: block; }
 
+    .github-link {
+      display: inline-grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      flex: none;
+      margin-right: 2px;
+      border-radius: 50%;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      text-decoration: none;
+      transition: background-color 150ms ease;
+    }
+
+    .github-link:hover { background-color: rgba(var(--mdui-color-on-surface), 0.08); }
+    .github-link:focus-visible { outline: 2px solid rgb(var(--mdui-color-primary)); outline-offset: -2px; }
+    .github-link svg { display: block; }
+
     .theme-toggle svg { display: block; }
     .theme-toggle .icon-moon { display: block; }
     .theme-toggle .icon-sun { display: none; }
@@ -274,9 +291,15 @@
       text-wrap: balance;
     }
 
-    .mode-switch { flex: none; }
+    .mode-switch { flex: none; width: min(270px, 100%); }
 
-    .mode-switch mdui-segmented-button { min-width: 84px; }
+    .mode-switch mdui-segmented-button {
+      flex: 1 1 0;
+      min-width: 0;
+      white-space: nowrap;
+    }
+
+    .mode-switch mdui-segmented-button svg { display: block; }
 
     .tool-grid {
       display: grid;
@@ -1038,6 +1061,12 @@
       </svg>
     </mdui-button-icon>
 
+    <a class="github-link" href="https://github.com/Shaneel-code/GilbertIMG" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="GitHub 仓库">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+      </svg>
+    </a>
+
     <mdui-button-icon class="theme-toggle" aria-label="切换深色模式">
       <svg class="icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/>
@@ -1054,13 +1083,27 @@
       <div class="page-heading">
         <div class="crumbs">
 Gilbert</div>
-        <h1 class="workspace-title">加密</h1>
+        <h1 class="workspace-title">混淆</h1>
         <p class="workspace-desc">载入原图，按平移系数与处理次数平移像素；每次点击在当前结果上继续叠加。</p>
       </div>
 
       <mdui-segmented-button-group class="mode-switch" selects="single" value="encrypt" aria-label="工作模式">
-        <mdui-segmented-button value="encrypt">加密</mdui-segmented-button>
-        <mdui-segmented-button value="decrypt">解密</mdui-segmented-button>
+        <mdui-segmented-button value="encrypt">
+          <svg slot="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7h4l10 10h4"/>
+            <path d="M17 3l4 4-4 4"/>
+            <path d="M3 17h4l10-10h4"/>
+            <path d="M17 13l4 4-4 4"/>
+          </svg>
+          混淆
+        </mdui-segmented-button>
+        <mdui-segmented-button value="decrypt">
+          <svg slot="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 7 4 12l5 5"/>
+            <path d="M4 12h9a6 6 0 0 1 6 6v1"/>
+          </svg>
+          解混淆
+        </mdui-segmented-button>
       </mdui-segmented-button-group>
     </header>
 
@@ -1075,7 +1118,7 @@ Gilbert</div>
       <section class="help-section">
         <h3>使用流程</h3>
         <ol class="help-steps">
-          <li>选择“加密”或“解密”模式。</li>
+          <li>选择“混淆”或“解混淆”模式。</li>
           <li>拖入图片、点击选择，或直接 Ctrl+V 粘贴。</li>
           <li>设置平移系数，并填写每次要执行的处理次数。</li>
           <li>点击开始；再次点击会在当前结果上继续累加。完成后可缩放、拖动或全屏查看，再下载结果。</li>
@@ -1085,7 +1128,7 @@ Gilbert</div>
       <section class="help-section">
         <h3>简单原理</h3>
         <p>把图片像素按 Gilbert 曲线重新排序，再整体平移一段距离；平移系数决定平移量，处理次数决定平移多少轮。</p>
-        <p>解密就是反向平移，必须使用与加密相同的平移系数和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。</p>
+        <p>解混淆就是反向平移，必须使用与混淆相同的平移系数和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。</p>
       </section>
     </div>
     <mdui-button class="help-close" slot="action" variant="text">关闭</mdui-button>
@@ -1205,7 +1248,7 @@ Gilbert</div>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></svg>
               </mdui-icon>
               <mdui-circular-progress class="run-progress" slot="icon" value="0" max="100" hidden></mdui-circular-progress>
-              <span class="run-label">开始加密</span>
+              <span class="run-label">开始混淆</span>
             </mdui-button>
 
             <mdui-button class="restore-btn" variant="text" full-width disabled>还原为原图</mdui-button>
@@ -1310,28 +1353,29 @@ Gilbert</div>
       const I18N = {
         "zh-CN": {
           "meta.title": "GilbertIMG · 图片混淆",
-          "meta.description": "GilbertIMG：基于 Gilbert 空间填充曲线的图片像素混淆工具，支持自定义平移系数与处理次数，加密与解密相互独立，全部在浏览器本地完成。",
+          "meta.description": "GilbertIMG：基于 Gilbert 空间填充曲线的图片像素混淆工具，支持自定义平移系数与处理次数，混淆与解混淆相互独立，全部在浏览器本地完成。",
           "lang.label": "语言",
+          "github.label": "GitHub 仓库",
           "help.label": "使用说明",
           "theme.dark": "切换深色模式",
           "theme.light": "切换浅色模式",
-          "workspace.encryptTitle": "加密",
+          "workspace.encryptTitle": "混淆",
           "workspace.encryptDesc": "载入原图，按平移系数与处理次数平移像素；每次点击在当前结果上继续叠加。",
-          "workspace.decryptTitle": "解密",
+          "workspace.decryptTitle": "解混淆",
           "workspace.decryptDesc": "载入混淆图，用相同平移系数与处理次数逐次还原；每次点击在当前结果上继续叠加。",
           "mode.label": "工作模式",
-          "mode.encrypt": "加密",
-          "mode.decrypt": "解密",
+          "mode.encrypt": "混淆",
+          "mode.decrypt": "解混淆",
           "workspace.panelsLabel": "图片混淆工作区",
           "help.title": "使用说明",
           "help.stepsTitle": "使用流程",
-          "help.step1": "选择“加密”或“解密”模式。",
+          "help.step1": "选择“混淆”或“解混淆”模式。",
           "help.step2": "拖入图片、点击选择，或直接 Ctrl+V 粘贴。",
           "help.step3": "设置平移系数，并填写每次要执行的处理次数。",
           "help.step4": "点击开始；再次点击会在当前结果上继续累加。完成后可缩放、拖动或全屏查看，再下载结果。",
           "help.howTitle": "简单原理",
           "help.how1": "把图片像素按 Gilbert 曲线重新排序，再整体平移一段距离；平移系数决定平移量，处理次数决定平移多少轮。",
-          "help.how2": "解密就是反向平移，必须使用与加密相同的平移系数和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。",
+          "help.how2": "解混淆就是反向平移，必须使用与混淆相同的平移系数和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。",
           "help.close": "关闭",
           "tool.chooseTitle": "选择图片",
           "tool.chooseDesc": "拖放、点击选择，或直接 Ctrl+V 粘贴",
@@ -1354,12 +1398,12 @@ Gilbert</div>
           "field.countHelp": "随数值而累积叠加处理次数",
           "field.lossless": "无损输出（PNG）",
           "field.losslessHelp": "不产生压缩损失，文件体积更大",
-          "run.startEncrypt": "开始加密",
-          "run.startDecrypt": "开始解密",
-          "run.busyEncrypt": "正在加密",
-          "run.busyDecrypt": "正在解密",
-          "run.progressEncrypt": "加密中 {value}%",
-          "run.progressDecrypt": "解密中 {value}%",
+          "run.startEncrypt": "开始混淆",
+          "run.startDecrypt": "开始解混淆",
+          "run.busyEncrypt": "正在混淆",
+          "run.busyDecrypt": "正在解混淆",
+          "run.progressEncrypt": "混淆中 {value}%",
+          "run.progressDecrypt": "解混淆中 {value}%",
           "run.restoreOriginal": "还原为原图",
           "run.restoreLoaded": "还原为载入图",
           "run.note": "仅在本机浏览器内处理，不上传文件。",
@@ -1383,8 +1427,8 @@ Gilbert</div>
           "unit.originalFile": "原文件",
           "stage.loaded": "已载入图片，等待处理",
           "stage.randomKey": "已随机生成平移系数 {key}",
-          "stage.encrypting": "正在加密…",
-          "stage.decrypting": "正在解密…",
+          "stage.encrypting": "正在混淆…",
+          "stage.decrypting": "正在解混淆…",
           "stage.result": "本次 {times} · 累计 {total} · 系数 {key} · {format}",
           "stage.restoredOriginal": "已还原为载入时的原图",
           "stage.restoredScrambled": "已还原为载入的混淆图",
@@ -1405,32 +1449,33 @@ Gilbert</div>
           "error.result": "请先生成结果",
           "file.clipboard": "剪贴板图片",
           "app.random": "随机生成",
-          "app.diceDecrypt": "解密时需使用原平移系数"
+          "app.diceDecrypt": "解混淆时需使用原平移系数"
         },
         "zh-TW": {
           "meta.title": "GilbertIMG · 圖片混淆",
-          "meta.description": "GilbertIMG：基於 Gilbert 空間填充曲線的圖片像素混淆工具，支援自訂平移係數與處理次數，加密與解密相互獨立，全部在瀏覽器本機完成。",
+          "meta.description": "GilbertIMG：基於 Gilbert 空間填充曲線的圖片像素混淆工具，支援自訂平移係數與處理次數，混淆與解混淆相互獨立，全部在瀏覽器本機完成。",
           "lang.label": "語言",
+          "github.label": "GitHub 儲存庫",
           "help.label": "使用說明",
           "theme.dark": "切換深色模式",
           "theme.light": "切換淺色模式",
-          "workspace.encryptTitle": "加密",
+          "workspace.encryptTitle": "混淆",
           "workspace.encryptDesc": "載入原圖，按平移係數與處理次數平移像素；每次點擊在目前結果上繼續疊加。",
-          "workspace.decryptTitle": "解密",
+          "workspace.decryptTitle": "解混淆",
           "workspace.decryptDesc": "載入混淆圖，用相同平移係數與處理次數逐次還原；每次點擊在目前結果上繼續疊加。",
           "mode.label": "工作模式",
-          "mode.encrypt": "加密",
-          "mode.decrypt": "解密",
+          "mode.encrypt": "混淆",
+          "mode.decrypt": "解混淆",
           "workspace.panelsLabel": "圖片混淆工作區",
           "help.title": "使用說明",
           "help.stepsTitle": "使用流程",
-          "help.step1": "選擇「加密」或「解密」模式。",
+          "help.step1": "選擇「混淆」或「解混淆」模式。",
           "help.step2": "拖入圖片、點擊選擇，或直接 Ctrl+V 貼上。",
           "help.step3": "設定平移係數，並填寫每次要執行的處理次數。",
           "help.step4": "點擊開始；再次點擊會在目前結果上繼續累加。完成後可縮放、拖曳或全螢幕檢視，再下載結果。",
           "help.howTitle": "簡單原理",
           "help.how1": "把圖片像素按 Gilbert 曲線重新排序，再整體平移一段距離；平移係數決定平移量，處理次數決定平移多少輪。",
-          "help.how2": "解密就是反向平移，必須使用與加密相同的平移係數和累計次數。它屬於像素置換，不是密碼學加密，不建議用於敏感資訊；需要完全還原時請勾選 PNG 無損輸出。",
+          "help.how2": "解混淆就是反向平移，必須使用與混淆相同的平移係數和累計次數。它屬於像素置換，不是密碼學加密，不建議用於敏感資訊；需要完全還原時請勾選 PNG 無損輸出。",
           "help.close": "關閉",
           "tool.chooseTitle": "選擇圖片",
           "tool.chooseDesc": "拖放、點擊選擇，或直接 Ctrl+V 貼上",
@@ -1453,12 +1498,12 @@ Gilbert</div>
           "field.countHelp": "隨數值而累積疊加處理次數",
           "field.lossless": "無損輸出（PNG）",
           "field.losslessHelp": "不產生壓縮損失，檔案體積更大",
-          "run.startEncrypt": "開始加密",
-          "run.startDecrypt": "開始解密",
-          "run.busyEncrypt": "正在加密",
-          "run.busyDecrypt": "正在解密",
-          "run.progressEncrypt": "加密中 {value}%",
-          "run.progressDecrypt": "解密中 {value}%",
+          "run.startEncrypt": "開始混淆",
+          "run.startDecrypt": "開始解混淆",
+          "run.busyEncrypt": "正在混淆",
+          "run.busyDecrypt": "正在解混淆",
+          "run.progressEncrypt": "混淆中 {value}%",
+          "run.progressDecrypt": "解混淆中 {value}%",
           "run.restoreOriginal": "還原為原圖",
           "run.restoreLoaded": "還原為載入圖",
           "run.note": "僅在本機瀏覽器內處理，不上傳檔案。",
@@ -1482,8 +1527,8 @@ Gilbert</div>
           "unit.originalFile": "原檔案",
           "stage.loaded": "已載入圖片，等待處理",
           "stage.randomKey": "已隨機產生平移係數 {key}",
-          "stage.encrypting": "正在加密…",
-          "stage.decrypting": "正在解密…",
+          "stage.encrypting": "正在混淆…",
+          "stage.decrypting": "正在解混淆…",
           "stage.result": "本次 {times} · 累計 {total} · 係數 {key} · {format}",
           "stage.restoredOriginal": "已還原為載入時的原圖",
           "stage.restoredScrambled": "已還原為載入的混淆圖",
@@ -1504,32 +1549,33 @@ Gilbert</div>
           "error.result": "請先產生結果",
           "file.clipboard": "剪貼簿圖片",
           "app.random": "隨機產生",
-          "app.diceDecrypt": "解密時需使用原平移係數"
+          "app.diceDecrypt": "解混淆時需使用原平移係數"
         },
         "en": {
           "meta.title": "GilbertIMG · Image Scrambler",
-          "meta.description": "GilbertIMG is a browser-based image pixel scrambler built on Gilbert space-filling curves. Set a shift factor and passes, with separate encrypt and decrypt workspaces. Everything runs locally.",
+          "meta.description": "GilbertIMG is a browser-based image pixel scrambler built on Gilbert space-filling curves. Set a shift factor and passes, with separate scramble and unscramble workspaces. Everything runs locally.",
           "lang.label": "Language",
+          "github.label": "GitHub repository",
           "help.label": "How to use",
           "theme.dark": "Switch to dark theme",
           "theme.light": "Switch to light theme",
-          "workspace.encryptTitle": "Encrypt",
-          "workspace.encryptDesc": "Load an original image, shift pixels by the shift factor and pass count; each click continues from the current result.",
-          "workspace.decryptTitle": "Decrypt",
-          "workspace.decryptDesc": "Load a scrambled image and restore it with the same shift factor and passes. Each click continues from the current result.",
+          "workspace.encryptTitle": "Scramble",
+          "workspace.encryptDesc": "Load an image; shift by the factor and passes. Clicks accumulate.",
+          "workspace.decryptTitle": "Unscramble",
+          "workspace.decryptDesc": "Load a scrambled image; restore with the same factor and passes.",
           "mode.label": "Workspace mode",
-          "mode.encrypt": "Encrypt",
-          "mode.decrypt": "Decrypt",
+          "mode.encrypt": "Scramble",
+          "mode.decrypt": "Unscramble",
           "workspace.panelsLabel": "Image scrambling workspace",
           "help.title": "How to use",
           "help.stepsTitle": "Steps",
-          "help.step1": "Choose Encrypt or Decrypt.",
+          "help.step1": "Choose Scramble or Unscramble.",
           "help.step2": "Drop an image, click to choose, or paste with Ctrl+V.",
           "help.step3": "Set the shift factor and the number of passes per click.",
           "help.step4": "Click start. Clicking again continues from the current result. Zoom, pan, or view fullscreen, then download.",
           "help.howTitle": "How it works",
           "help.how1": "Pixels are reordered along a Gilbert curve and shifted as a whole. The shift factor sets the shift; passes sets how many rounds are applied.",
-          "help.how2": "Decryption reverses the shift and requires the same shift factor and total passes. This is pixel permutation, not cryptography; do not use it for sensitive data. Enable PNG for lossless output.",
+          "help.how2": "Unscrambling reverses the shift and requires the same shift factor and total passes. This is pixel permutation, not cryptography; do not use it for sensitive data. Enable PNG for lossless output.",
           "help.close": "Close",
           "tool.chooseTitle": "Choose an image",
           "tool.chooseDesc": "Drop, click to choose, or paste with Ctrl+V",
@@ -1552,12 +1598,12 @@ Gilbert</div>
           "field.countHelp": "Accumulates passes by this value",
           "field.lossless": "Lossless output (PNG)",
           "field.losslessHelp": "No compression loss; larger file size",
-          "run.startEncrypt": "Start encryption",
-          "run.startDecrypt": "Start decryption",
-          "run.busyEncrypt": "Encrypting",
-          "run.busyDecrypt": "Decrypting",
-          "run.progressEncrypt": "Encrypting {value}%",
-          "run.progressDecrypt": "Decrypting {value}%",
+          "run.startEncrypt": "Start scrambling",
+          "run.startDecrypt": "Start unscrambling",
+          "run.busyEncrypt": "Scrambling",
+          "run.busyDecrypt": "Unscrambling",
+          "run.progressEncrypt": "Scrambling {value}%",
+          "run.progressDecrypt": "Unscrambling {value}%",
           "run.restoreOriginal": "Restore original",
           "run.restoreLoaded": "Restore loaded image",
           "run.note": "Processed locally in your browser. Files are never uploaded.",
@@ -1581,8 +1627,8 @@ Gilbert</div>
           "unit.originalFile": "Original",
           "stage.loaded": "Image loaded. Ready to process.",
           "stage.randomKey": "Random shift factor {key} generated",
-          "stage.encrypting": "Encrypting…",
-          "stage.decrypting": "Decrypting…",
+          "stage.encrypting": "Scrambling…",
+          "stage.decrypting": "Unscrambling…",
           "stage.result": "This run {times} · Total {total} · factor {key} · {format}",
           "stage.restoredOriginal": "Restored to the loaded original",
           "stage.restoredScrambled": "Restored to the loaded scrambled image",
@@ -1603,7 +1649,7 @@ Gilbert</div>
           "error.result": "Generate a result first",
           "file.clipboard": "Clipboard image",
           "app.random": "Randomize",
-          "app.diceDecrypt": "Decryption uses the original shift factor"
+          "app.diceDecrypt": "Unscrambling uses the original shift factor"
         }
       };
 
@@ -1683,6 +1729,12 @@ Gilbert</div>
 
         const langMenuLabel = $(".lang-menu");
         if (langMenuLabel) langMenuLabel.setAttribute("aria-label", t("lang.label"));
+
+        const githubLink = $(".github-link");
+        if (githubLink) {
+          githubLink.setAttribute("aria-label", t("github.label"));
+          githubLink.setAttribute("title", t("github.label"));
+        }
 
         const modeSwitch = $(".mode-switch");
         if (modeSwitch) modeSwitch.setAttribute("aria-label", t("mode.label"));
@@ -2628,7 +2680,7 @@ Gilbert</div>
           const extension = lossless ? "png" : "jpg";
           this.resultBlob = blob;
           this.resultUrl = URL.createObjectURL(blob);
-          this.resultName = `${this.mode === "encrypt" ? "encrypted" : "decrypted"}-${width}x${height}-k${key}-x${total}.${extension}`;
+          this.resultName = `${this.mode === "encrypt" ? "scrambled" : "unscrambled"}-${width}x${height}-k${key}-x${total}.${extension}`;
 
           this.el.previewImg.src = this.resultUrl;
           this.el.previewImg.hidden = false;
@@ -2723,7 +2775,7 @@ Gilbert</div>
       try {
         mdui.setColorScheme("#b3245c", { target: hosts.decrypt });
       } catch (error) {
-        console.warn("解密区配色设置失败", error);
+        console.warn("解混淆区配色设置失败", error);
       }
 
       let activeMode = "encrypt";
