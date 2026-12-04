@@ -212,6 +212,12 @@
 
     .bar-spacer { flex: 1; }
 
+    .lang-dropdown { display: inline-flex; }
+
+    .lang-toggle { margin-right: 2px; }
+
+    .lang-toggle svg { display: block; }
+
     .help-open { margin-right: 2px; }
 
     .help-open svg { display: block; }
@@ -825,12 +831,6 @@
       line-height: var(--mdui-typescale-body-small-line-height);
     }
 
-    .empty-state span {
-      font-size: var(--mdui-typescale-body-small-size);
-      line-height: var(--mdui-typescale-body-small-line-height);
-      letter-spacing: var(--mdui-typescale-body-small-tracking);
-    }
-
     .preview-foot {
       display: flex;
       flex: none;
@@ -1015,6 +1015,21 @@
     </mdui-top-app-bar-title>
 
     <div class="bar-spacer"></div>
+
+    <mdui-dropdown class="lang-dropdown" placement="bottom-end">
+      <mdui-button-icon slot="trigger" class="lang-toggle" aria-label="语言" title="语言">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>
+        </svg>
+      </mdui-button-icon>
+      <mdui-menu class="lang-menu" selects="single" value="zh-CN">
+        <mdui-menu-item value="zh-CN">简体中文</mdui-menu-item>
+        <mdui-menu-item value="zh-TW">繁體中文</mdui-menu-item>
+        <mdui-menu-item value="en">English</mdui-menu-item>
+      </mdui-menu>
+    </mdui-dropdown>
+
     <mdui-button-icon class="help-open" aria-label="使用说明" title="使用说明">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9"/>
@@ -1039,8 +1054,8 @@
       <div class="page-heading">
         <div class="crumbs">
 Gilbert</div>
-        <h1 class="workspace-title">加密工作区</h1>
-        <p class="workspace-desc">载入原图，按 key 与处理次数平移像素；每次点击在当前结果上继续叠加。</p>
+        <h1 class="workspace-title">加密</h1>
+        <p class="workspace-desc">载入原图，按平移系数与处理次数平移像素；每次点击在当前结果上继续叠加。</p>
       </div>
 
       <mdui-segmented-button-group class="mode-switch" selects="single" value="encrypt" aria-label="工作模式">
@@ -1062,15 +1077,15 @@ Gilbert</div>
         <ol class="help-steps">
           <li>选择“加密”或“解密”模式。</li>
           <li>拖入图片、点击选择，或直接 Ctrl+V 粘贴。</li>
-          <li>设置 key，并填写每次要执行的处理次数。</li>
+          <li>设置平移系数，并填写每次要执行的处理次数。</li>
           <li>点击开始；再次点击会在当前结果上继续累加。完成后可缩放、拖动或全屏查看，再下载结果。</li>
         </ol>
       </section>
 
       <section class="help-section">
         <h3>简单原理</h3>
-        <p>把图片像素按 Gilbert 曲线重新排序，再整体平移一段距离；key 决定平移量，处理次数决定平移多少轮。</p>
-        <p>解密就是反向平移，必须使用与加密相同的 key 和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。</p>
+        <p>把图片像素按 Gilbert 曲线重新排序，再整体平移一段距离；平移系数决定平移量，处理次数决定平移多少轮。</p>
+        <p>解密就是反向平移，必须使用与加密相同的平移系数和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。</p>
       </section>
     </div>
     <mdui-button class="help-close" slot="action" variant="text">关闭</mdui-button>
@@ -1116,7 +1131,7 @@ Gilbert</div>
             <span class="step">02</span>
             <div>
               <h2>设置参数</h2>
-              <p>key 决定位移，次数决定单次叠加轮数</p>
+              <p>平移系数决定位移，次数决定单次叠加轮数</p>
             </div>
           </div>
 
@@ -1125,7 +1140,7 @@ Gilbert</div>
               <mdui-text-field
                 class="key-field"
                 variant="outlined"
-                label="平移系数 key"
+                label="平移系数"
                 type="number"
                 value="1"
                 step="0.001"
@@ -1145,7 +1160,7 @@ Gilbert</div>
                   </button>
                 </span>
               </mdui-text-field>
-              <div class="field-helper">有效范围 0 &lt; key &lt; 1.618，默认 1</div>
+              <div class="field-helper">有效范围 0 &lt; 系数 &lt; 1.618，默认 1</div>
             </div>
 
             <div class="count-block">
@@ -1173,7 +1188,7 @@ Gilbert</div>
                 </span>
               </mdui-text-field>
               <div class="field-helper count-helper-row">
-                <span>每次点击按此数值累加</span>
+                <span>随数值而累积叠加处理次数</span>
               </div>
             </div>
 
@@ -1246,7 +1261,6 @@ Gilbert</div>
               </svg>
             </div>
             <div>处理结果会显示在这里</div>
-            <span>按原始分辨率处理，不经过页面缩放</span>
           </div>
           <div class="preview-canvas">
             <img class="preview-img" alt="处理结果预览" hidden>
@@ -1292,6 +1306,541 @@ Gilbert</div>
       const ZOOM_STEP = 0.25;
 
       const $ = (selector, root = document) => root.querySelector(selector);
+
+      const I18N = {
+        "zh-CN": {
+          "meta.title": "GilbertIMG · 图片混淆",
+          "meta.description": "GilbertIMG：基于 Gilbert 空间填充曲线的图片像素混淆工具，支持自定义平移系数与处理次数，加密与解密相互独立，全部在浏览器本地完成。",
+          "lang.label": "语言",
+          "help.label": "使用说明",
+          "theme.dark": "切换深色模式",
+          "theme.light": "切换浅色模式",
+          "workspace.encryptTitle": "加密",
+          "workspace.encryptDesc": "载入原图，按平移系数与处理次数平移像素；每次点击在当前结果上继续叠加。",
+          "workspace.decryptTitle": "解密",
+          "workspace.decryptDesc": "载入混淆图，用相同平移系数与处理次数逐次还原；每次点击在当前结果上继续叠加。",
+          "mode.label": "工作模式",
+          "mode.encrypt": "加密",
+          "mode.decrypt": "解密",
+          "workspace.panelsLabel": "图片混淆工作区",
+          "help.title": "使用说明",
+          "help.stepsTitle": "使用流程",
+          "help.step1": "选择“加密”或“解密”模式。",
+          "help.step2": "拖入图片、点击选择，或直接 Ctrl+V 粘贴。",
+          "help.step3": "设置平移系数，并填写每次要执行的处理次数。",
+          "help.step4": "点击开始；再次点击会在当前结果上继续累加。完成后可缩放、拖动或全屏查看，再下载结果。",
+          "help.howTitle": "简单原理",
+          "help.how1": "把图片像素按 Gilbert 曲线重新排序，再整体平移一段距离；平移系数决定平移量，处理次数决定平移多少轮。",
+          "help.how2": "解密就是反向平移，必须使用与加密相同的平移系数和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。",
+          "help.close": "关闭",
+          "tool.chooseTitle": "选择图片",
+          "tool.chooseDesc": "拖放、点击选择，或直接 Ctrl+V 粘贴",
+          "tool.dropLabel": "选择图片",
+          "tool.dropTitle": "把图片拖到这里",
+          "tool.dropOr": "或 ",
+          "tool.dropChoose": "点击选择文件",
+          "tool.dropPaste": " · 支持剪贴板粘贴",
+          "tool.change": "更换",
+          "tool.paramsTitle": "设置参数",
+          "tool.paramsDesc": "平移系数决定位移，次数决定单次叠加轮数",
+          "field.key": "平移系数",
+          "field.keyRandom": "随机生成平移系数",
+          "field.keyRandomTitle": "随机生成",
+          "field.keyHelp": "有效范围 0 < 系数 < 1.618，默认 1",
+          "field.count": "处理次数",
+          "field.countUnit": "次",
+          "field.countIncrease": "增加处理次数",
+          "field.countDecrease": "减少处理次数",
+          "field.countHelp": "随数值而累积叠加处理次数",
+          "field.lossless": "无损输出（PNG）",
+          "field.losslessHelp": "不产生压缩损失，文件体积更大",
+          "run.startEncrypt": "开始加密",
+          "run.startDecrypt": "开始解密",
+          "run.busyEncrypt": "正在加密",
+          "run.busyDecrypt": "正在解密",
+          "run.progressEncrypt": "加密中 {value}%",
+          "run.progressDecrypt": "解密中 {value}%",
+          "run.restoreOriginal": "还原为原图",
+          "run.restoreLoaded": "还原为载入图",
+          "run.note": "仅在本机浏览器内处理，不上传文件。",
+          "preview.title": "结果预览",
+          "preview.notProcessed": "尚未处理",
+          "preview.controls": "预览控制",
+          "preview.zoomOut": "缩小",
+          "preview.zoomOutLabel": "缩小预览",
+          "preview.zoomReset": "恢复到 100%",
+          "preview.zoomResetLabel": "重置预览缩放",
+          "preview.zoomIn": "放大",
+          "preview.zoomInLabel": "放大预览",
+          "preview.fullscreen": "全屏预览",
+          "preview.fullscreenLabel": "全屏预览",
+          "preview.exitFullscreen": "退出全屏",
+          "preview.exitFullscreenLabel": "退出全屏预览",
+          "preview.empty": "处理结果会显示在这里",
+          "preview.alt": "处理结果预览",
+          "preview.download": "下载结果",
+          "noscript": "此页面需要启用 JavaScript 才能处理图片。",
+          "unit.originalFile": "原文件",
+          "stage.loaded": "已载入图片，等待处理",
+          "stage.randomKey": "已随机生成平移系数 {key}",
+          "stage.encrypting": "正在加密…",
+          "stage.decrypting": "正在解密…",
+          "stage.result": "本次 {times} · 累计 {total} · 系数 {key} · {format}",
+          "stage.restoredOriginal": "已还原为载入时的原图",
+          "stage.restoredScrambled": "已还原为载入的混淆图",
+          "error.gilbert": "Gilbert 曲线生成异常",
+          "error.decode": "图片解码失败，请换一张图片试试",
+          "error.exportPng": "PNG 导出失败",
+          "error.exportJpeg": "JPEG 导出失败",
+          "error.keyRange": "平移系数需满足 0 < 系数 < {limit}",
+          "error.chooseFile": "请选择图片文件",
+          "error.noDimensions": "无法读取图片尺寸",
+          "error.load": "图片载入失败",
+          "error.process": "处理失败",
+          "error.preview": "结果预览加载失败",
+          "error.fullscreen": "当前浏览器不支持全屏预览",
+          "error.chooseImage": "请先选择图片",
+          "error.params": "参数无效",
+          "error.shiftZero": "位移为 0，请增大平移系数",
+          "error.result": "请先生成结果",
+          "file.clipboard": "剪贴板图片",
+          "app.random": "随机生成",
+          "app.diceDecrypt": "解密时需使用原平移系数"
+        },
+        "zh-TW": {
+          "meta.title": "GilbertIMG · 圖片混淆",
+          "meta.description": "GilbertIMG：基於 Gilbert 空間填充曲線的圖片像素混淆工具，支援自訂平移係數與處理次數，加密與解密相互獨立，全部在瀏覽器本機完成。",
+          "lang.label": "語言",
+          "help.label": "使用說明",
+          "theme.dark": "切換深色模式",
+          "theme.light": "切換淺色模式",
+          "workspace.encryptTitle": "加密",
+          "workspace.encryptDesc": "載入原圖，按平移係數與處理次數平移像素；每次點擊在目前結果上繼續疊加。",
+          "workspace.decryptTitle": "解密",
+          "workspace.decryptDesc": "載入混淆圖，用相同平移係數與處理次數逐次還原；每次點擊在目前結果上繼續疊加。",
+          "mode.label": "工作模式",
+          "mode.encrypt": "加密",
+          "mode.decrypt": "解密",
+          "workspace.panelsLabel": "圖片混淆工作區",
+          "help.title": "使用說明",
+          "help.stepsTitle": "使用流程",
+          "help.step1": "選擇「加密」或「解密」模式。",
+          "help.step2": "拖入圖片、點擊選擇，或直接 Ctrl+V 貼上。",
+          "help.step3": "設定平移係數，並填寫每次要執行的處理次數。",
+          "help.step4": "點擊開始；再次點擊會在目前結果上繼續累加。完成後可縮放、拖曳或全螢幕檢視，再下載結果。",
+          "help.howTitle": "簡單原理",
+          "help.how1": "把圖片像素按 Gilbert 曲線重新排序，再整體平移一段距離；平移係數決定平移量，處理次數決定平移多少輪。",
+          "help.how2": "解密就是反向平移，必須使用與加密相同的平移係數和累計次數。它屬於像素置換，不是密碼學加密，不建議用於敏感資訊；需要完全還原時請勾選 PNG 無損輸出。",
+          "help.close": "關閉",
+          "tool.chooseTitle": "選擇圖片",
+          "tool.chooseDesc": "拖放、點擊選擇，或直接 Ctrl+V 貼上",
+          "tool.dropLabel": "選擇圖片",
+          "tool.dropTitle": "把圖片拖到這裡",
+          "tool.dropOr": "或 ",
+          "tool.dropChoose": "點擊選擇檔案",
+          "tool.dropPaste": " · 支援剪貼簿貼上",
+          "tool.change": "更換",
+          "tool.paramsTitle": "設定參數",
+          "tool.paramsDesc": "平移係數決定位移，次數決定單次疊加輪數",
+          "field.key": "平移係數",
+          "field.keyRandom": "隨機產生平移係數",
+          "field.keyRandomTitle": "隨機產生",
+          "field.keyHelp": "有效範圍 0 < 係數 < 1.618，預設 1",
+          "field.count": "處理次數",
+          "field.countUnit": "次",
+          "field.countIncrease": "增加處理次數",
+          "field.countDecrease": "減少處理次數",
+          "field.countHelp": "隨數值而累積疊加處理次數",
+          "field.lossless": "無損輸出（PNG）",
+          "field.losslessHelp": "不產生壓縮損失，檔案體積更大",
+          "run.startEncrypt": "開始加密",
+          "run.startDecrypt": "開始解密",
+          "run.busyEncrypt": "正在加密",
+          "run.busyDecrypt": "正在解密",
+          "run.progressEncrypt": "加密中 {value}%",
+          "run.progressDecrypt": "解密中 {value}%",
+          "run.restoreOriginal": "還原為原圖",
+          "run.restoreLoaded": "還原為載入圖",
+          "run.note": "僅在本機瀏覽器內處理，不上傳檔案。",
+          "preview.title": "結果預覽",
+          "preview.notProcessed": "尚未處理",
+          "preview.controls": "預覽控制",
+          "preview.zoomOut": "縮小",
+          "preview.zoomOutLabel": "縮小預覽",
+          "preview.zoomReset": "恢復到 100%",
+          "preview.zoomResetLabel": "重設預覽縮放",
+          "preview.zoomIn": "放大",
+          "preview.zoomInLabel": "放大預覽",
+          "preview.fullscreen": "全螢幕預覽",
+          "preview.fullscreenLabel": "全螢幕預覽",
+          "preview.exitFullscreen": "退出全螢幕",
+          "preview.exitFullscreenLabel": "退出全螢幕預覽",
+          "preview.empty": "處理結果會顯示在這裡",
+          "preview.alt": "處理結果預覽",
+          "preview.download": "下載結果",
+          "noscript": "此頁面需要啟用 JavaScript 才能處理圖片。",
+          "unit.originalFile": "原檔案",
+          "stage.loaded": "已載入圖片，等待處理",
+          "stage.randomKey": "已隨機產生平移係數 {key}",
+          "stage.encrypting": "正在加密…",
+          "stage.decrypting": "正在解密…",
+          "stage.result": "本次 {times} · 累計 {total} · 係數 {key} · {format}",
+          "stage.restoredOriginal": "已還原為載入時的原圖",
+          "stage.restoredScrambled": "已還原為載入的混淆圖",
+          "error.gilbert": "Gilbert 曲線產生異常",
+          "error.decode": "圖片解碼失敗，請換一張圖片試試",
+          "error.exportPng": "PNG 匯出失敗",
+          "error.exportJpeg": "JPEG 匯出失敗",
+          "error.keyRange": "平移係數需滿足 0 < 係數 < {limit}",
+          "error.chooseFile": "請選擇圖片檔案",
+          "error.noDimensions": "無法讀取圖片尺寸",
+          "error.load": "圖片載入失敗",
+          "error.process": "處理失敗",
+          "error.preview": "結果預覽載入失敗",
+          "error.fullscreen": "目前瀏覽器不支援全螢幕預覽",
+          "error.chooseImage": "請先選擇圖片",
+          "error.params": "參數無效",
+          "error.shiftZero": "位移為 0，請增大平移係數",
+          "error.result": "請先產生結果",
+          "file.clipboard": "剪貼簿圖片",
+          "app.random": "隨機產生",
+          "app.diceDecrypt": "解密時需使用原平移係數"
+        },
+        "en": {
+          "meta.title": "GilbertIMG · Image Scrambler",
+          "meta.description": "GilbertIMG is a browser-based image pixel scrambler built on Gilbert space-filling curves. Set a shift factor and passes, with separate encrypt and decrypt workspaces. Everything runs locally.",
+          "lang.label": "Language",
+          "help.label": "How to use",
+          "theme.dark": "Switch to dark theme",
+          "theme.light": "Switch to light theme",
+          "workspace.encryptTitle": "Encrypt",
+          "workspace.encryptDesc": "Load an original image, shift pixels by the shift factor and pass count; each click continues from the current result.",
+          "workspace.decryptTitle": "Decrypt",
+          "workspace.decryptDesc": "Load a scrambled image and restore it with the same shift factor and passes. Each click continues from the current result.",
+          "mode.label": "Workspace mode",
+          "mode.encrypt": "Encrypt",
+          "mode.decrypt": "Decrypt",
+          "workspace.panelsLabel": "Image scrambling workspace",
+          "help.title": "How to use",
+          "help.stepsTitle": "Steps",
+          "help.step1": "Choose Encrypt or Decrypt.",
+          "help.step2": "Drop an image, click to choose, or paste with Ctrl+V.",
+          "help.step3": "Set the shift factor and the number of passes per click.",
+          "help.step4": "Click start. Clicking again continues from the current result. Zoom, pan, or view fullscreen, then download.",
+          "help.howTitle": "How it works",
+          "help.how1": "Pixels are reordered along a Gilbert curve and shifted as a whole. The shift factor sets the shift; passes sets how many rounds are applied.",
+          "help.how2": "Decryption reverses the shift and requires the same shift factor and total passes. This is pixel permutation, not cryptography; do not use it for sensitive data. Enable PNG for lossless output.",
+          "help.close": "Close",
+          "tool.chooseTitle": "Choose an image",
+          "tool.chooseDesc": "Drop, click to choose, or paste with Ctrl+V",
+          "tool.dropLabel": "Choose an image",
+          "tool.dropTitle": "Drop an image here",
+          "tool.dropOr": "or ",
+          "tool.dropChoose": "click to choose a file",
+          "tool.dropPaste": " · clipboard paste supported",
+          "tool.change": "Change",
+          "tool.paramsTitle": "Parameters",
+          "tool.paramsDesc": "Shift factor sets the offset; passes sets rounds per click",
+          "field.key": "Shift factor",
+          "field.keyRandom": "Generate a random shift factor",
+          "field.keyRandomTitle": "Randomize",
+          "field.keyHelp": "Range 0 < factor < 1.618, default 1",
+          "field.count": "Passes",
+          "field.countUnit": "passes",
+          "field.countIncrease": "Increase passes",
+          "field.countDecrease": "Decrease passes",
+          "field.countHelp": "Accumulates passes by this value",
+          "field.lossless": "Lossless output (PNG)",
+          "field.losslessHelp": "No compression loss; larger file size",
+          "run.startEncrypt": "Start encryption",
+          "run.startDecrypt": "Start decryption",
+          "run.busyEncrypt": "Encrypting",
+          "run.busyDecrypt": "Decrypting",
+          "run.progressEncrypt": "Encrypting {value}%",
+          "run.progressDecrypt": "Decrypting {value}%",
+          "run.restoreOriginal": "Restore original",
+          "run.restoreLoaded": "Restore loaded image",
+          "run.note": "Processed locally in your browser. Files are never uploaded.",
+          "preview.title": "Preview",
+          "preview.notProcessed": "Not processed yet",
+          "preview.controls": "Preview controls",
+          "preview.zoomOut": "Zoom out",
+          "preview.zoomOutLabel": "Zoom out",
+          "preview.zoomReset": "Reset to 100%",
+          "preview.zoomResetLabel": "Reset preview zoom",
+          "preview.zoomIn": "Zoom in",
+          "preview.zoomInLabel": "Zoom in",
+          "preview.fullscreen": "Fullscreen",
+          "preview.fullscreenLabel": "Fullscreen preview",
+          "preview.exitFullscreen": "Exit fullscreen",
+          "preview.exitFullscreenLabel": "Exit fullscreen preview",
+          "preview.empty": "Your result will appear here",
+          "preview.alt": "Processed result preview",
+          "preview.download": "Download result",
+          "noscript": "JavaScript is required to process images.",
+          "unit.originalFile": "Original",
+          "stage.loaded": "Image loaded. Ready to process.",
+          "stage.randomKey": "Random shift factor {key} generated",
+          "stage.encrypting": "Encrypting…",
+          "stage.decrypting": "Decrypting…",
+          "stage.result": "This run {times} · Total {total} · factor {key} · {format}",
+          "stage.restoredOriginal": "Restored to the loaded original",
+          "stage.restoredScrambled": "Restored to the loaded scrambled image",
+          "error.gilbert": "Gilbert curve generation failed",
+          "error.decode": "Image decoding failed. Try another image.",
+          "error.exportPng": "PNG export failed",
+          "error.exportJpeg": "JPEG export failed",
+          "error.keyRange": "Shift factor must satisfy 0 < factor < {limit}",
+          "error.chooseFile": "Choose an image file",
+          "error.noDimensions": "Could not read image dimensions",
+          "error.load": "Failed to load image",
+          "error.process": "Processing failed",
+          "error.preview": "Failed to load preview",
+          "error.fullscreen": "Fullscreen preview is not supported in this browser",
+          "error.chooseImage": "Choose an image first",
+          "error.params": "Invalid parameters",
+          "error.shiftZero": "Shift is 0. Increase the shift factor.",
+          "error.result": "Generate a result first",
+          "file.clipboard": "Clipboard image",
+          "app.random": "Randomize",
+          "app.diceDecrypt": "Decryption uses the original shift factor"
+        }
+      };
+
+      let currentLang = "zh-CN";
+      const root = document.documentElement;
+
+      function normalizeLang(value) {
+        const tag = String(value || "").trim().toLowerCase().replace(/_/g, "-");
+        if (!tag) return "";
+        if (tag === "zh-tw" || tag === "zh-hk" || tag === "zh-mo" || tag === "zh-hant") return "zh-TW";
+        if (tag.startsWith("zh")) return "zh-CN";
+        if (tag.startsWith("en")) return "en";
+        return "";
+      }
+
+      function detectLanguage() {
+        const param = normalizeLang(new URLSearchParams(location.search).get("lang"));
+        if (param) return param;
+        try {
+          const saved = normalizeLang(localStorage.getItem("gilbert-lang"));
+          if (saved) return saved;
+        } catch (error) {
+        }
+        return normalizeLang(navigator.language) || "zh-CN";
+      }
+
+      function t(key, vars = {}) {
+        const dictionary = I18N[currentLang] || I18N["zh-CN"];
+        const template = dictionary[key] ?? I18N["zh-CN"][key] ?? key;
+        return String(template).replace(/\{(\w+)\}/g, (match, name) => (
+          Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match
+        ));
+      }
+
+      function countText(value) {
+        const number = Number(value) || 0;
+        if (currentLang === "en") return `${number} ${number === 1 ? "pass" : "passes"}`;
+        return `${number} 次`;
+      }
+
+      function setText(root, selector, key) {
+        const element = $(selector, root);
+        if (element) element.textContent = t(key);
+      }
+
+      function setLabel(element, key) {
+        if (!element) return;
+        const text = t(key);
+        const textNode = Array.from(element.childNodes).find((node) => (
+          node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()
+        ));
+        if (textNode) textNode.nodeValue = text;
+        else element.append(text);
+      }
+
+      function setAttribute(root, selector, name, key) {
+        const element = $(selector, root);
+        if (element) element.setAttribute(name, t(key));
+      }
+
+      function applyUiTextGlobal() {
+        document.title = t("meta.title");
+        const description = $('meta[name="description"]');
+        if (description) description.setAttribute("content", t("meta.description"));
+
+        const helpOpen = $(".help-open");
+        if (helpOpen) {
+          helpOpen.setAttribute("aria-label", t("help.label"));
+          helpOpen.setAttribute("title", t("help.label"));
+        }
+
+        const langToggle = $(".lang-toggle");
+        if (langToggle) {
+          langToggle.setAttribute("aria-label", t("lang.label"));
+          langToggle.setAttribute("title", t("lang.label"));
+        }
+
+        const langMenuLabel = $(".lang-menu");
+        if (langMenuLabel) langMenuLabel.setAttribute("aria-label", t("lang.label"));
+
+        const modeSwitch = $(".mode-switch");
+        if (modeSwitch) modeSwitch.setAttribute("aria-label", t("mode.label"));
+
+        const encryptButton = $('mdui-segmented-button[value="encrypt"]');
+        setLabel(encryptButton, "mode.encrypt");
+        const decryptButton = $('mdui-segmented-button[value="decrypt"]');
+        setLabel(decryptButton, "mode.decrypt");
+
+        const panels = $(".workspace-panels");
+        if (panels) panels.setAttribute("aria-label", t("workspace.panelsLabel"));
+
+        const helpDialog = $(".help-dialog");
+        if (helpDialog) helpDialog.setAttribute("headline", t("help.title"));
+
+        const helpSections = document.querySelectorAll(".help-section");
+        if (helpSections[0]) {
+          const title = helpSections[0].querySelector("h3");
+          if (title) title.textContent = t("help.stepsTitle");
+          const steps = helpSections[0].querySelectorAll("li");
+          ["help.step1", "help.step2", "help.step3", "help.step4"].forEach((key, index) => {
+            if (steps[index]) steps[index].textContent = t(key);
+          });
+        }
+        if (helpSections[1]) {
+          const title = helpSections[1].querySelector("h3");
+          if (title) title.textContent = t("help.howTitle");
+          const paragraphs = helpSections[1].querySelectorAll("p");
+          if (paragraphs[0]) paragraphs[0].textContent = t("help.how1");
+          if (paragraphs[1]) paragraphs[1].textContent = t("help.how2");
+        }
+
+        const helpClose = $(".help-close");
+        setLabel(helpClose, "help.close");
+
+        const noscript = $("noscript > div");
+        if (noscript) noscript.textContent = t("noscript");
+      }
+
+      function applyUiTextTool(root) {
+        const heads = root.querySelectorAll(".card-head");
+        if (heads[0]) {
+          const title = heads[0].querySelector("h2");
+          const desc = heads[0].querySelector("p");
+          if (title) title.textContent = t("tool.chooseTitle");
+          if (desc) desc.textContent = t("tool.chooseDesc");
+        }
+        if (heads[1]) {
+          const title = heads[1].querySelector("h2");
+          const desc = heads[1].querySelector("p");
+          if (title) title.textContent = t("tool.paramsTitle");
+          if (desc) desc.textContent = t("tool.paramsDesc");
+        }
+
+        const drop = $(".drop", root);
+        if (drop) drop.setAttribute("aria-label", t("tool.dropLabel"));
+        setText(root, ".drop-title", "tool.dropTitle");
+
+        const dropSub = $(".drop-sub", root);
+        if (dropSub) {
+          dropSub.textContent = "";
+          dropSub.append(t("tool.dropOr"));
+          const link = document.createElement("span");
+          link.className = "link";
+          link.textContent = t("tool.dropChoose");
+          dropSub.append(link, t("tool.dropPaste"));
+        }
+
+        const changeButton = $(".change-btn", root);
+        setLabel(changeButton, "tool.change");
+
+        const keyField = $(".key-field", root);
+        if (keyField) keyField.setAttribute("label", t("field.key"));
+
+        const keyDice = $(".key-dice", root);
+        if (keyDice) {
+          keyDice.setAttribute("aria-label", t("field.keyRandom"));
+          keyDice.setAttribute("title", t("field.keyRandomTitle"));
+        }
+
+        setText(root, ".field-helper", "field.keyHelp");
+
+        const countField = $(".count-field", root);
+        if (countField) {
+          countField.setAttribute("label", t("field.count"));
+          countField.setAttribute("aria-label", t("field.count"));
+        }
+
+        const countUnit = root.querySelector(".count-suffix > span:first-child");
+        if (countUnit) countUnit.textContent = t("field.countUnit");
+
+        root.querySelectorAll(".count-step").forEach((button) => {
+          const step = Number(button.dataset.step);
+          button.setAttribute("aria-label", t(step > 0 ? "field.countIncrease" : "field.countDecrease"));
+        });
+
+        const countHelper = $(".count-helper-row span", root);
+        if (countHelper) countHelper.textContent = t("field.countHelp");
+
+        const lossless = $(".lossless-check", root);
+        setLabel(lossless, "field.lossless");
+        setText(root, ".lossless-help", "field.losslessHelp");
+
+        setText(root, ".mode-note", "run.note");
+
+        setText(root, ".preview-head h2", "preview.title");
+
+        const previewTools = $(".preview-tools", root);
+        if (previewTools) previewTools.setAttribute("aria-label", t("preview.controls"));
+
+        const zoomOut = $(".zoom-out", root);
+        if (zoomOut) {
+          zoomOut.setAttribute("aria-label", t("preview.zoomOutLabel"));
+          const tip = zoomOut.closest("mdui-tooltip");
+          if (tip) tip.setAttribute("content", t("preview.zoomOut"));
+        }
+
+        const zoomLevel = $(".zoom-level", root);
+        if (zoomLevel) {
+          zoomLevel.setAttribute("title", t("preview.zoomReset"));
+          zoomLevel.setAttribute("aria-label", t("preview.zoomResetLabel"));
+        }
+
+        const zoomIn = $(".zoom-in", root);
+        if (zoomIn) {
+          zoomIn.setAttribute("aria-label", t("preview.zoomInLabel"));
+          const tip = zoomIn.closest("mdui-tooltip");
+          if (tip) tip.setAttribute("content", t("preview.zoomIn"));
+        }
+
+        const fullscreenBtn = $(".fullscreen-btn", root);
+        if (fullscreenBtn) {
+          const active = fullscreenBtn.classList.contains("is-fullscreen");
+          fullscreenBtn.setAttribute("aria-label", t(active ? "preview.exitFullscreenLabel" : "preview.fullscreenLabel"));
+        }
+        const fullscreenTip = $(".fullscreen-tip", root);
+        if (fullscreenTip) {
+          const active = fullscreenBtn && fullscreenBtn.classList.contains("is-fullscreen");
+          fullscreenTip.setAttribute("content", t(active ? "preview.exitFullscreen" : "preview.fullscreen"));
+        }
+
+        const emptyState = $(".empty-state", root);
+        if (emptyState) {
+          const title = emptyState.querySelector("div:nth-child(2)");
+          if (title) title.textContent = t("preview.empty");
+        }
+
+        const previewImage = $(".preview-img", root);
+        if (previewImage) previewImage.setAttribute("alt", t("preview.alt"));
+
+        const downloadButton = $(".download-btn", root);
+        if (downloadButton) {
+          const icon = downloadButton.querySelector("mdui-icon");
+          downloadButton.textContent = "";
+          if (icon) downloadButton.appendChild(icon);
+          downloadButton.append(t("preview.download"));
+        }
+      }
 
       const replayAnimation = (element, className) => {
         if (!element) return;
@@ -1392,7 +1941,7 @@ Gilbert</div>
         }
 
         if (cursor !== positions.length) {
-          throw new Error("Gilbert 曲线生成异常");
+          throw new Error(t("error.gilbert"));
         }
 
         return positions;
@@ -1408,7 +1957,7 @@ Gilbert</div>
           };
           image.onerror = () => {
             URL.revokeObjectURL(url);
-            reject(new Error("图片解码失败，请换一张图片试试"));
+            reject(new Error(t("error.decode")));
           };
           image.src = url;
         });
@@ -1430,7 +1979,7 @@ Gilbert</div>
         return new Promise((resolve, reject) => {
           source.toBlob((blob) => {
             if (blob) resolve(blob);
-            else reject(new Error(type === "image/png" ? "PNG 导出失败" : "JPEG 导出失败"));
+            else reject(new Error(t(type === "image/png" ? "error.exportPng" : "error.exportJpeg")));
           }, type, type === "image/jpeg" ? 1 : undefined);
         });
       }
@@ -1464,6 +2013,10 @@ Gilbert</div>
           this.panY = 0;
           this.panning = null;
           this.diceTimer = 0;
+          this.stageState = { key: "preview.notProcessed", vars: {} };
+          this.resultInfo = null;
+          this.lastProgress = 0;
+          this.fileDisplayName = "";
 
           this.el = {
             drop: $(".drop", root),
@@ -1505,21 +2058,36 @@ Gilbert</div>
           this.updateStepperState();
           this.applyZoom(false);
           this.syncPreviewTools();
+          this.renderStageHint();
         }
 
         applyMode() {
           const isEncrypt = this.mode === "encrypt";
           this.root.dataset.mode = this.mode;
           this.el.runLabel.textContent = this.busy
-            ? (isEncrypt ? "正在加密" : "正在解密")
-            : (isEncrypt ? "开始加密" : "开始解密");
-          this.el.restoreBtn.textContent = isEncrypt ? "还原为原图" : "还原为载入图";
+            ? t(isEncrypt ? "run.busyEncrypt" : "run.busyDecrypt")
+            : t(isEncrypt ? "run.startEncrypt" : "run.startDecrypt");
+          this.el.restoreBtn.textContent = t(isEncrypt ? "run.restoreOriginal" : "run.restoreLoaded");
           this.el.iconLock.hidden = this.busy || !isEncrypt;
           this.el.iconUnlock.hidden = this.busy || isEncrypt;
           this.el.runProgress.hidden = !this.busy;
 
           this.el.keyDice.disabled = this.busy || !isEncrypt;
-          this.el.keyDice.title = isEncrypt ? "随机生成" : "解密时需使用原 key";
+          this.el.keyDice.title = isEncrypt ? t("app.random") : t("app.diceDecrypt");
+        }
+
+        refreshLanguage() {
+          applyUiTextTool(this.root);
+          this.applyMode();
+          this.renderFileMeta();
+          this.renderResultMeta();
+          if (!this.resultInfo && this.file) {
+            this.el.size.textContent = `${formatBytes(this.file.size)} · ${t("unit.originalFile")}`;
+          }
+          this.renderStageHint();
+          if (this.busy) this.setProgress(this.lastProgress);
+          this.syncFullscreen();
+          this.syncPreviewTools();
         }
 
         bindEvents() {
@@ -1615,7 +2183,7 @@ Gilbert</div>
           this.el.keyField.value = text;
 
           if (this.el.stageHint.classList.contains("is-error")) {
-            this.setStageHint(`已随机生成 key ${text}`);
+            this.setStageHint("stage.randomKey", { key: text });
           }
 
           const dice = this.el.keyDice;
@@ -1664,7 +2232,7 @@ Gilbert</div>
         readKey() {
           const key = Number(this.el.keyField.value);
           if (!Number.isFinite(key) || key <= 0 || key >= KEY_LIMIT) {
-            throw new Error(`平移系数需满足 0 < key < ${KEY_LIMIT}`);
+            throw new Error(t("error.keyRange", { limit: KEY_LIMIT }));
           }
           return key;
         }
@@ -1679,7 +2247,7 @@ Gilbert</div>
 
         async loadFile(file) {
           if (!file || !file.type || !file.type.startsWith("image/")) {
-            this.showError("请选择图片文件");
+            this.showError(t("error.chooseFile"));
             return;
           }
 
@@ -1687,7 +2255,7 @@ Gilbert</div>
             const image = await decodeImage(file);
             const width = image.naturalWidth;
             const height = image.naturalHeight;
-            if (!width || !height) throw new Error("无法读取图片尺寸");
+            if (!width || !height) throw new Error(t("error.noDimensions"));
 
             this.releaseResult();
             if (this.originalUrl) URL.revokeObjectURL(this.originalUrl);
@@ -1707,42 +2275,57 @@ Gilbert</div>
             this.el.drop.hidden = true;
             this.el.fileRow.hidden = false;
             this.el.thumb.src = this.originalUrl;
-            this.el.fileName.textContent = file.name || "剪贴板图片";
-            this.el.fileMeta.textContent = `${width} × ${height} · ${formatBytes(file.size)}`;
+            this.fileDisplayName = file.name || "";
+            this.renderFileMeta();
             replayAnimation(this.el.fileRow, "is-in");
 
-            this.showOriginal("已载入图片，等待处理");
+            this.showOriginal("stage.loaded");
             this.el.restoreBtn.disabled = true;
             this.el.runBtn.disabled = false;
           } catch (error) {
             console.error(error);
-            this.showError(error.message || "图片载入失败");
+            this.showError(error.message || t("error.load"));
           }
         }
 
-        showOriginal(hint) {
+        renderFileMeta() {
+          if (!this.file) return;
+          this.el.fileName.textContent = this.fileDisplayName || t("file.clipboard");
+          this.el.fileMeta.textContent = `${this.sourceW} × ${this.sourceH} · ${formatBytes(this.file.size)}`;
+        }
+
+        showOriginal(hintKey, vars = {}) {
           this.releaseResult();
+          this.resultInfo = null;
           this.el.previewImg.src = this.originalUrl;
           this.el.previewImg.hidden = false;
           this.el.emptyState.hidden = true;
-          this.setStageHint(hint);
+          this.setStageHint(hintKey, vars);
           this.animatePreview();
           this.el.dim.textContent = `${this.sourceW} × ${this.sourceH}`;
-          this.el.size.textContent = `${formatBytes(this.file ? this.file.size : 0)} · 原文件`;
+          this.el.size.textContent = `${formatBytes(this.file ? this.file.size : 0)} · ${t("unit.originalFile")}`;
           this.el.downloadBtn.disabled = true;
           this.el.restoreBtn.disabled = true;
           this.applyZoom(false);
           this.syncPreviewTools();
         }
 
-        setStageHint(text) {
+        setStageHint(key, vars = {}) {
+          this.stageState = { key, vars };
+          this.renderStageHint();
+        }
+
+        renderStageHint() {
+          const state = this.stageState;
+          const text = state.key ? t(state.key, state.vars) : String(state.text || t("error.process"));
           this.el.stageHint.textContent = text;
           this.el.stageHint.removeAttribute("title");
           this.el.stageHint.classList.remove("is-error");
         }
 
         showError(message) {
-          const text = String(message || "处理失败").trim() || "处理失败";
+          const text = String(message || t("error.process")).trim() || t("error.process");
+          this.stageState = { key: null, text };
           this.el.stageHint.textContent = text;
           this.el.stageHint.title = text;
           this.el.stageHint.classList.add("is-error");
@@ -1759,14 +2342,14 @@ Gilbert</div>
               const onError = () => {
                 image.removeEventListener("load", onLoad);
                 image.removeEventListener("error", onError);
-                reject(new Error("结果预览加载失败"));
+                reject(new Error(t("error.preview")));
               };
               image.addEventListener("load", onLoad);
               image.addEventListener("error", onError);
             });
           }
 
-          if (!image.naturalWidth) throw new Error("结果预览加载失败");
+          if (!image.naturalWidth) throw new Error(t("error.preview"));
 
           if (typeof image.decode === "function") {
             try {
@@ -1888,7 +2471,7 @@ Gilbert</div>
             }
           } catch (error) {
             card.classList.remove("is-fullscreen-exiting");
-            this.showError("当前浏览器不支持全屏预览");
+            this.showError(t("error.fullscreen"));
           }
         }
 
@@ -1897,8 +2480,8 @@ Gilbert</div>
           const active = document.fullscreenElement === this.el.previewCard;
           this.el.previewCard.classList.toggle("is-fullscreen", active);
           this.el.fullscreenBtn.classList.toggle("is-fullscreen", active);
-          this.el.fullscreenBtn.setAttribute("aria-label", active ? "退出全屏预览" : "全屏预览");
-          if (this.el.fullscreenTip) this.el.fullscreenTip.setAttribute("content", active ? "退出全屏" : "全屏预览");
+          this.el.fullscreenBtn.setAttribute("aria-label", t(active ? "preview.exitFullscreenLabel" : "preview.fullscreenLabel"));
+          if (this.el.fullscreenTip) this.el.fullscreenTip.setAttribute("content", t(active ? "preview.exitFullscreen" : "preview.fullscreen"));
           if (!active) this.el.previewCard.classList.remove("is-fullscreen-exiting");
           requestAnimationFrame(() => this.applyZoom(false));
         }
@@ -1909,8 +2492,8 @@ Gilbert</div>
           this.totalCount = 0;
           this.showOriginal(
             this.mode === "encrypt"
-              ? "已还原为载入时的原图"
-              : "已还原为载入的混淆图"
+              ? "stage.restoredOriginal"
+              : "stage.restoredScrambled"
           );
         }
 
@@ -1981,7 +2564,7 @@ Gilbert</div>
         async run() {
           if (this.busy) return;
           if (!this.file) {
-            this.showError("请先选择图片");
+            this.showError(t("error.chooseImage"));
             return;
           }
 
@@ -1991,13 +2574,13 @@ Gilbert</div>
             ({ key, times } = this.readParams());
           } catch (error) {
             this.el.keyField.focus();
-            this.showError(error.message || "参数无效");
+            this.showError(error.message || t("error.params"));
             return;
           }
 
           const lossless = Boolean(this.el.lossless.checked);
 
-          this.setStageHint(this.mode === "encrypt" ? "正在加密…" : "正在解密…");
+          this.setStageHint(this.mode === "encrypt" ? "stage.encrypting" : "stage.decrypting");
           this.setBusy(true);
           this.setProgress(0);
           const startedAt = performance.now();
@@ -2013,7 +2596,7 @@ Gilbert</div>
             const total = width * height;
             const offset = Math.round(GOLDEN * total * key);
             if (offset % total === 0) {
-              throw new Error("位移为 0，请增大 key");
+              throw new Error(t("error.shiftZero"));
             }
 
             const shift = (offset * times) % total;
@@ -2026,7 +2609,7 @@ Gilbert</div>
             succeeded = true;
           } catch (error) {
             console.error(error);
-            this.showError(error.message || "处理失败");
+            this.showError(error.message || t("error.process"));
           } finally {
             if (succeeded) {
               const remaining = MIN_BUSY_MS - (performance.now() - startedAt);
@@ -2051,13 +2634,25 @@ Gilbert</div>
           this.el.previewImg.hidden = false;
           this.el.emptyState.hidden = true;
           await this.waitForImage(this.el.previewImg);
-          this.setStageHint(`本次 ${times} 次 · 累计 ${total} 次 · key ${key} · ${format}`);
-          this.el.dim.textContent = `${width} × ${height}`;
-          this.el.size.textContent = `${format} · ${formatBytes(blob.size)}`;
+          this.resultInfo = { width, height, times, total, key, format, size: blob.size };
+          this.renderResultMeta();
           this.animatePreview();
           this.el.downloadBtn.disabled = false;
           this.el.restoreBtn.disabled = false;
           this.syncPreviewTools();
+        }
+
+        renderResultMeta() {
+          if (!this.resultInfo) return;
+          const info = this.resultInfo;
+          this.setStageHint("stage.result", {
+            times: countText(info.times),
+            total: countText(info.total),
+            key: info.key,
+            format: info.format
+          });
+          this.el.dim.textContent = `${info.width} × ${info.height}`;
+          this.el.size.textContent = `${info.format} · ${formatBytes(info.size)}`;
         }
 
         setBusy(busy) {
@@ -2079,14 +2674,17 @@ Gilbert</div>
 
         setProgress(percent) {
           const value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+          this.lastProgress = value;
           this.el.runProgress.value = value;
-          const action = this.mode === "encrypt" ? "加密" : "解密";
-          this.el.runLabel.textContent = `${action}中 ${value}%`;
+          this.el.runLabel.textContent = t(
+            this.mode === "encrypt" ? "run.progressEncrypt" : "run.progressDecrypt",
+            { value }
+          );
         }
 
         download() {
           if (!this.resultBlob || !this.resultUrl) {
-            this.showError("请先生成结果");
+            this.showError(t("error.result"));
             return;
           }
           const link = document.createElement("a");
@@ -2103,6 +2701,7 @@ Gilbert</div>
             this.resultUrl = "";
           }
           this.resultBlob = null;
+          this.resultInfo = null;
         }
       }
 
@@ -2112,9 +2711,12 @@ Gilbert</div>
         decrypt: $("#panel-decrypt")
       };
 
+      currentLang = detectLanguage();
+
       const tools = {};
       Object.keys(hosts).forEach((mode) => {
         hosts[mode].appendChild(template.content.cloneNode(true));
+        applyUiTextTool(hosts[mode]);
         tools[mode] = new ScrambleTool(hosts[mode], mode);
       });
 
@@ -2132,7 +2734,7 @@ Gilbert</div>
       const workspaceTitle = $(".workspace-title");
       const workspaceDesc = $(".workspace-desc");
 
-      function setMode(mode) {
+      function setMode(mode, animate = true) {
         if (mode !== "encrypt" && mode !== "decrypt") return;
         activeMode = mode;
 
@@ -2140,18 +2742,16 @@ Gilbert</div>
         hosts.decrypt.hidden = mode !== "decrypt";
         workspace.dataset.mode = mode;
 
-        if (modeInitialized) replayAnimation(hosts[mode], "panel-enter");
+        if (modeInitialized && animate) replayAnimation(hosts[mode], "panel-enter");
         modeInitialized = true;
 
         if (modeSwitch.value !== mode) modeSwitch.value = mode;
 
         if (workspaceTitle) {
-          workspaceTitle.textContent = mode === "encrypt" ? "加密工作区" : "解密工作区";
+          workspaceTitle.textContent = t(mode === "encrypt" ? "workspace.encryptTitle" : "workspace.decryptTitle");
         }
         if (workspaceDesc) {
-          workspaceDesc.textContent = mode === "encrypt"
-            ? "载入原图，按 key 与处理次数平移像素；每次点击在当前结果上继续叠加。"
-            : "载入混淆图，用相同 key 与处理次数逐次还原；每次点击在当前结果上继续叠加。";
+          workspaceDesc.textContent = t(mode === "encrypt" ? "workspace.encryptDesc" : "workspace.decryptDesc");
         }
       }
 
@@ -2177,6 +2777,48 @@ Gilbert</div>
         setMode(next);
       });
       setMode("encrypt");
+
+      const langMenu = $(".lang-menu");
+
+      function applyLanguage(lang, options = {}) {
+        const next = normalizeLang(lang) || "zh-CN";
+        currentLang = next;
+        document.documentElement.lang = next;
+        applyUiTextGlobal();
+        Object.values(tools).forEach((tool) => tool.refreshLanguage());
+        setMode(activeMode, false);
+        syncThemeAttribute();
+        if (langMenu) langMenu.value = next;
+
+        if (options.persist !== false) {
+          try {
+            localStorage.setItem("gilbert-lang", next);
+          } catch (error) {
+            console.warn("localStorage 不可用", error);
+          }
+        }
+        if (options.updateUrl !== false) {
+          try {
+            const url = new URL(location.href);
+            url.searchParams.set("lang", next);
+            history.replaceState(null, "", url);
+          } catch (error) {
+          }
+        }
+      }
+
+      if (langMenu) {
+        langMenu.addEventListener("change", () => {
+          const next = normalizeLang(langMenu.value);
+          if (next) applyLanguage(next);
+          else langMenu.value = currentLang;
+        });
+      }
+
+      applyLanguage(currentLang, {
+        persist: Boolean(new URLSearchParams(location.search).get("lang")),
+        updateUrl: false
+      });
 
       const helpDialog = $(".help-dialog");
       $(".help-open").addEventListener("click", () => {
@@ -2212,15 +2854,13 @@ Gilbert</div>
         });
       });
 
-      const root = document.documentElement;
-
       function syncThemeAttribute() {
         const theme = mdui.getTheme();
         const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
         const dark = theme === "dark" || (theme === "auto" && prefersDark);
         root.dataset.theme = dark ? "dark" : "light";
         const toggle = $(".theme-toggle");
-        if (toggle) toggle.setAttribute("aria-label", dark ? "切换浅色模式" : "切换深色模式");
+        if (toggle) toggle.setAttribute("aria-label", t(dark ? "theme.light" : "theme.dark"));
       }
 
       let savedTheme = null;

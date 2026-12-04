@@ -119,6 +119,12 @@
 
     .bar-spacer { flex: 1; }
 
+    .lang-dropdown { display: inline-flex; }
+
+    .lang-toggle { margin-right: 2px; }
+
+    .lang-toggle svg { display: block; }
+
     .theme-toggle svg { display: block; }
     .theme-toggle .icon-moon { display: block; }
     .theme-toggle .icon-sun { display: none; }
@@ -303,6 +309,20 @@
 
     <div class="bar-spacer"></div>
 
+    <mdui-dropdown class="lang-dropdown" placement="bottom-end">
+      <mdui-button-icon slot="trigger" class="lang-toggle" aria-label="语言" title="语言">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>
+        </svg>
+      </mdui-button-icon>
+      <mdui-menu class="lang-menu" selects="single" value="zh-CN">
+        <mdui-menu-item value="zh-CN">简体中文</mdui-menu-item>
+        <mdui-menu-item value="zh-TW">繁體中文</mdui-menu-item>
+        <mdui-menu-item value="en">English</mdui-menu-item>
+      </mdui-menu>
+    </mdui-dropdown>
+
     <mdui-button-icon class="theme-toggle" aria-label="切换深色模式">
       <svg class="icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/>
@@ -336,6 +356,118 @@
   <script>
     (() => {
       "use strict";
+
+      const I18N = {
+        "zh-CN": {
+          "meta.title": "404 · 页面不存在 · GilbertIMG",
+          "meta.description": "页面未找到。点击蛇开始一局贪吃蛇，或返回 GilbertIMG 图片混淆工具。",
+          "lang.label": "语言",
+          "theme.dark": "切换深色模式",
+          "theme.light": "切换浅色模式",
+          "game.canvasLabel": "铺满页面的贪吃蛇游戏。点击蛇开始、暂停或继续。",
+          "game.canvasFallback": "当前浏览器不支持 Canvas。",
+          "error.title": "页面不存在",
+          "error.text": "地址可能已经变更，或链接不完整。",
+          "error.back": "返回工具",
+          "game.instructions": "点击蛇开始、暂停或继续游戏；运行中点击蛇上、下、左、右的空白处，或滑动屏幕、使用方向键、WASD 控制方向。",
+          "score.label": "得分",
+          "score.aria": "当前得分"
+        },
+        "zh-TW": {
+          "meta.title": "404 · 頁面不存在 · GilbertIMG",
+          "meta.description": "頁面未找到。點擊蛇開始一局貪吃蛇，或返回 GilbertIMG 圖片混淆工具。",
+          "lang.label": "語言",
+          "theme.dark": "切換深色模式",
+          "theme.light": "切換淺色模式",
+          "game.canvasLabel": "鋪滿頁面的貪吃蛇遊戲。點擊蛇開始、暫停或繼續。",
+          "game.canvasFallback": "目前瀏覽器不支援 Canvas。",
+          "error.title": "頁面不存在",
+          "error.text": "地址可能已經變更，或連結不完整。",
+          "error.back": "返回工具",
+          "game.instructions": "點擊蛇開始、暫停或繼續遊戲；遊戲中點擊蛇上、下、左、右的空白處，或滑動螢幕、使用方向鍵、WASD 控制方向。",
+          "score.label": "得分",
+          "score.aria": "目前得分"
+        },
+        "en": {
+          "meta.title": "404 · Page not found · GilbertIMG",
+          "meta.description": "Page not found. Click the snake to play, or return to the GilbertIMG image scrambler.",
+          "lang.label": "Language",
+          "theme.dark": "Switch to dark theme",
+          "theme.light": "Switch to light theme",
+          "game.canvasLabel": "Full-page snake game. Click the snake to start, pause, or resume.",
+          "game.canvasFallback": "Your browser does not support Canvas.",
+          "error.title": "Page not found",
+          "error.text": "The address may have changed, or the link is incomplete.",
+          "error.back": "Back to tool",
+          "game.instructions": "Click the snake to start, pause, or resume. While playing, click above, below, left, or right of the snake, swipe, or use the arrow keys or WASD to steer.",
+          "score.label": "Score",
+          "score.aria": "Current score"
+        }
+      };
+
+      let currentLang = "zh-CN";
+
+      function normalizeLang(value) {
+        const tag = String(value || "").trim().toLowerCase().replace(/_/g, "-");
+        if (!tag) return "";
+        if (tag === "zh-tw" || tag === "zh-hk" || tag === "zh-mo" || tag === "zh-hant") return "zh-TW";
+        if (tag.startsWith("zh")) return "zh-CN";
+        if (tag.startsWith("en")) return "en";
+        return "";
+      }
+
+      function detectLanguage() {
+        const param = normalizeLang(new URLSearchParams(location.search).get("lang"));
+        if (param) return param;
+        try {
+          const saved = normalizeLang(localStorage.getItem("gilbert-lang"));
+          if (saved) return saved;
+        } catch (error) {
+        }
+        return normalizeLang(navigator.language) || "zh-CN";
+      }
+
+      function t(key) {
+        const dictionary = I18N[currentLang] || I18N["zh-CN"];
+        return dictionary[key] ?? I18N["zh-CN"][key] ?? key;
+      }
+
+      function setText(selector, key) {
+        const element = document.querySelector(selector);
+        if (element) element.textContent = t(key);
+      }
+
+      function applyUiText() {
+        document.title = t("meta.title");
+        const description = document.querySelector('meta[name="description"]');
+        if (description) description.setAttribute("content", t("meta.description"));
+
+        document.documentElement.lang = currentLang;
+
+        const langToggle = document.querySelector(".lang-toggle");
+        if (langToggle) {
+          langToggle.setAttribute("aria-label", t("lang.label"));
+          langToggle.setAttribute("title", t("lang.label"));
+        }
+
+        const langMenuLabel = document.querySelector(".lang-menu");
+        if (langMenuLabel) langMenuLabel.setAttribute("aria-label", t("lang.label"));
+
+        const canvas = document.getElementById("game");
+        if (canvas) {
+          canvas.setAttribute("aria-label", t("game.canvasLabel"));
+          canvas.textContent = t("game.canvasFallback");
+        }
+
+        setText(".error-title", "error.title");
+        setText(".error-text", "error.text");
+        setText(".back-btn", "error.back");
+        setText(".sr-only", "game.instructions");
+        setText(".score-hud span", "score.label");
+
+        const scoreHud = document.getElementById("scoreHud");
+        if (scoreHud) scoreHud.setAttribute("aria-label", t("score.aria"));
+      }
 
       const canvas = document.getElementById("game");
       const ctx = canvas.getContext("2d", { alpha: false });
@@ -843,7 +975,31 @@
         const dark = theme === "dark" || (theme === "auto" && prefersDark);
         root.dataset.theme = dark ? "dark" : "light";
         const toggle = document.querySelector(".theme-toggle");
-        if (toggle) toggle.setAttribute("aria-label", dark ? "切换浅色模式" : "切换深色模式");
+        if (toggle) toggle.setAttribute("aria-label", t(dark ? "theme.light" : "theme.dark"));
+      }
+
+      function applyLanguage(lang, options = {}) {
+        const next = normalizeLang(lang) || "zh-CN";
+        currentLang = next;
+        applyUiText();
+        syncThemeAttribute();
+        const menu = document.querySelector(".lang-menu");
+        if (menu) menu.value = next;
+
+        if (options.persist !== false) {
+          try {
+            localStorage.setItem("gilbert-lang", next);
+          } catch (error) {
+          }
+        }
+        if (options.updateUrl !== false) {
+          try {
+            const url = new URL(location.href);
+            url.searchParams.set("lang", next);
+            history.replaceState(null, "", url);
+          } catch (error) {
+          }
+        }
       }
 
       let savedTheme = null;
@@ -854,6 +1010,19 @@
         mdui.setTheme(savedTheme);
       }
       syncThemeAttribute();
+
+      const langMenu = document.querySelector(".lang-menu");
+      if (langMenu) {
+        langMenu.addEventListener("change", () => {
+          const next = normalizeLang(langMenu.value);
+          if (next) applyLanguage(next);
+          else langMenu.value = currentLang;
+        });
+      }
+      applyLanguage(detectLanguage(), {
+        persist: Boolean(new URLSearchParams(location.search).get("lang")),
+        updateUrl: false
+      });
 
       document.querySelector(".theme-toggle").addEventListener("click", () => {
         const next = root.dataset.theme === "dark" ? "light" : "dark";

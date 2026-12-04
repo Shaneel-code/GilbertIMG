@@ -1,5 +1,11 @@
 <div align="center">
 
+<p>
+  <a href="README.MD">简体中文</a> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.en.md">English</a>
+</p>
+
 <img src="favicon.png" width="88" height="88" alt="GilbertIMG">
 
 <h1>GilbertIMG</h1>
@@ -9,7 +15,7 @@
 <p>像素沿曲线平移，保留空间相关性，混淆后仍能被 JPEG 有效压缩。</p>
 
 <p>
-  <a href="https://gilbertimg.pages.dev/">
+  <a href="https://gilbertimg.pages.dev/?lang=zh-CN">
     <img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-gilbertimg.pages.dev-4f1787?style=for-the-badge&logo=cloudflare&logoColor=white" alt="在线体验 GilbertIMG">
   </a>
 </p>
@@ -17,7 +23,7 @@
 <p>
   <a href="https://www.mdui.org/"><img src="https://img.shields.io/badge/MDUI-2-4f1787?style=flat-square" alt="MDUI 2"></a>
   <img src="https://img.shields.io/badge/%E7%BA%AF%E5%89%8D%E7%AB%AF-%E6%9C%AC%E5%9C%B0%E5%A4%84%E7%90%86-2e7d32?style=flat-square" alt="纯前端，本地处理">
-  <a href="https://opensource.org/license/mit"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
+  <a href="https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
 </p>
 
 </div>
@@ -31,14 +37,13 @@
 - 加密、解密相互独立，可按相同参数反向还原
 - 支持缩放、拖动和全屏预览
 - 默认 JPEG，质量 1；可切换 PNG 无损输出
+- 界面支持简体中文、繁體中文与 English
 
 ## 使用
 
-在线体验：[https://shaneel-code.github.io/GilbertIMG/](https://shaneel-code.github.io/GilbertIMG/)
+在线体验：[Cloudflare Pages](https://gilbertimg.pages.dev/?lang=zh-CN) · [GitHub Pages](https://shaneel-code.github.io/GilbertIMG/?lang=zh-CN)
 
-Cloudflare Pages ：[https://gilbertimg.pages.dev/](https://gilbertimg.pages.dev/)
-
-本地使用：直接用浏览器打开 `index/index.html`。无需安装依赖或构建；如需离线使用，请先本地化 MDUI 的 CSS / JS。
+本地使用：直接用浏览器打开 `index.html`。无需安装依赖或构建；如需离线使用，请先本地化 MDUI 的 CSS / JS。
 
 | 操作 | 说明 |
 | --- | --- |
@@ -70,16 +75,6 @@ shift  = (offset × times) mod N
 ```
 
 同一 `key` 下多次处理会累加位移；JPEG 有损，需要逐像素还原时请使用 PNG。
-
-## 项目结构
-
-```text
-index/
-├─ index.html
-├─ 404.html
-├─ favicon.ico
-└─ favicon.png
-```
 
 ## 说明
 
