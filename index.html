@@ -64,8 +64,9 @@
     }
 
     @keyframes image-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
+      from { opacity: 0; filter: blur(6px); }
+      55% { opacity: 0.96; filter: blur(1.6px); }
+      to { opacity: 1; filter: blur(0); }
     }
 
     @keyframes file-in {
@@ -123,8 +124,9 @@
     }
 
     .preview-img.is-in {
+      will-change: opacity, filter;
       animation: image-in var(--mdui-motion-duration-medium2, 300ms)
-        var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+        var(--mdui-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1)) both;
     }
 
     html {
@@ -742,10 +744,6 @@
       --preview-zoom-easing: var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
       transition: transform var(--preview-zoom-duration) var(--preview-zoom-easing);
       will-change: transform;
-    }
-
-    .preview-canvas.is-zooming-out {
-      --preview-zoom-easing: var(--mdui-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15));
     }
 
     .preview-canvas.is-wheel-zooming {
@@ -2440,10 +2438,9 @@ Gilbert</div>
           this.syncPreviewTools();
         }
 
-        setZoomMotion(next, animated = true, wheel = false) {
+        setZoomMotion(animated = true, wheel = false) {
           const canvas = this.el.previewCanvas;
           if (!canvas) return;
-          canvas.classList.toggle("is-zooming-out", Boolean(animated && next < this.zoom));
           canvas.classList.toggle("is-wheel-zooming", Boolean(animated && wheel));
         }
 
@@ -2452,13 +2449,13 @@ Gilbert</div>
           const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
           const rounded = Math.round(clamped / ZOOM_STEP) * ZOOM_STEP;
           if (Math.abs(rounded - this.zoom) < 0.001) return;
-          this.setZoomMotion(rounded, true);
+          this.setZoomMotion(true);
           this.zoom = rounded;
           this.applyZoom();
         }
 
         resetZoom() {
-          this.setZoomMotion(1, true);
+          this.setZoomMotion(true);
           this.zoom = 1;
           this.panX = 0;
           this.panY = 0;
@@ -2640,7 +2637,7 @@ Gilbert</div>
           const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
           const ratio = clamped / this.zoom;
 
-          this.setZoomMotion(clamped, animated, wheel);
+          this.setZoomMotion(animated, wheel);
           this.panX = focalX - (focalX - this.panX) * ratio;
           this.panY = focalY - (focalY - this.panY) * ratio;
           this.zoom = clamped;
