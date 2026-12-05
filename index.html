@@ -53,9 +53,19 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    @keyframes panel-fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes panel-move-in {
+      from { transform: translateY(24px); }
+      to { transform: translateY(0); }
+    }
+
     @keyframes image-in {
-      from { opacity: 0; transform: scale(0.98); }
-      to { opacity: 1; transform: scale(1); }
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     @keyframes file-in {
@@ -93,11 +103,18 @@
       opacity: 0;
     }
 
-    .page-head.is-entering,
-    .tool-host.panel-enter .tool-grid,
-    .workspace-panels.is-entering .tool-grid {
+    .page-head.is-entering {
       animation: panel-in var(--mdui-motion-duration-medium2, 300ms)
         var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+    }
+
+    .tool-host.panel-enter .tool-grid,
+    .workspace-panels.is-entering .tool-grid {
+      animation:
+        panel-fade-in var(--mdui-motion-duration-medium2, 300ms)
+          var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) forwards,
+        panel-move-in var(--mdui-motion-duration-medium2, 300ms)
+          var(--mdui-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) backwards;
     }
 
     .file-row.is-in {
@@ -328,6 +345,7 @@
     }
 
     .drop {
+      position: relative;
       min-height: 142px;
       margin: 14px 16px 16px;
       padding: 18px 16px;
@@ -336,9 +354,11 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
+      overflow: hidden;
       border: 1px dashed rgba(var(--mdui-color-outline), 0.55);
       border-radius: var(--mdui-shape-corner-small);
       background: rgba(var(--mdui-color-surface-container-low), 0.6);
+      box-shadow: none;
       text-align: center;
       cursor: pointer;
       outline: none;
@@ -460,27 +480,9 @@
     .key-dice {
       width: 32px;
       height: 32px;
-      display: grid;
-      place-items: center;
-      padding: 0;
-      border: 0;
-      border-radius: var(--mdui-shape-corner-small);
-      background: transparent;
+      --shape-corner: var(--mdui-shape-corner-small);
       color: rgb(var(--mdui-color-on-surface-variant));
-      cursor: pointer;
-      transition:
-        background var(--mdui-motion-duration-short3, 150ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
-        color var(--mdui-motion-duration-short3, 150ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
     }
-
-    .key-dice:hover {
-      background: rgba(var(--mdui-color-primary), var(--mdui-state-layer-hover));
-      color: rgb(var(--mdui-color-primary));
-    }
-
-    .key-dice:active { transform: scale(0.94); }
-    .key-dice:focus-visible { outline: 2px solid rgb(var(--mdui-color-primary)); outline-offset: 1px; }
-    .key-dice:disabled { opacity: 0.38; cursor: default; }
 
     .key-dice svg { display: block; }
     .key-dice.is-rolling svg {
@@ -638,25 +640,19 @@
     .zoom-level {
       min-width: 46px;
       height: 32px;
-      padding: 0 6px;
-      border: 0;
-      border-radius: var(--mdui-shape-corner-full);
-      background: transparent;
+      padding: 0;
+      --shape-corner: var(--mdui-shape-corner-full);
       color: rgb(var(--mdui-color-on-surface-variant));
       font-family: var(--font-mono);
       font-size: var(--mdui-typescale-label-medium-size);
       line-height: var(--mdui-typescale-label-medium-line-height);
       letter-spacing: var(--mdui-typescale-label-medium-tracking);
       font-variant-numeric: tabular-nums;
-      cursor: pointer;
-      transition:
-        background var(--mdui-motion-duration-short4, 200ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
-        color var(--mdui-motion-duration-short4, 200ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
     }
 
-    .zoom-level:hover { background: rgba(var(--mdui-color-on-surface), var(--mdui-state-layer-hover)); color: rgb(var(--mdui-color-on-surface)); }
-    .zoom-level:focus-visible { outline: 2px solid rgb(var(--mdui-color-primary)); outline-offset: 1px; }
-    .zoom-level:disabled { opacity: 0.38; cursor: default; background: transparent; }
+    .zoom-level::part(button) { padding: 0 4px; }
+    .zoom-level::part(label) { padding: 0; }
+    .zoom-level[disabled] { color: rgba(var(--mdui-color-on-surface), 0.38); }
 
     .fullscreen-btn .icon-collapse { display: none; }
     .preview-card:fullscreen .fullscreen-btn .icon-expand { display: none; }
@@ -707,6 +703,14 @@
         linear-gradient(45deg, rgba(var(--mdui-color-outline-variant), 0.16) 25%, transparent 25%, transparent 75%, rgba(var(--mdui-color-outline-variant), 0.16) 75%);
       background-position: 0 0, 12px 12px;
       background-size: 24px 24px;
+    }
+
+    .preview-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
       box-shadow: inset 0 0 0 1px rgba(var(--mdui-color-outline-variant), 0.65);
     }
 
@@ -760,9 +764,7 @@
       object-fit: contain;
       border-radius: var(--mdui-shape-corner-extra-small);
       box-shadow: var(--mdui-elevation-level4);
-      transition:
-        opacity var(--mdui-motion-duration-medium1, 250ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
-        transform var(--mdui-motion-duration-medium1, 250ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+      transition: opacity var(--mdui-motion-duration-medium1, 250ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
     }
 
     .empty-state {
@@ -865,20 +867,70 @@
       backdrop-filter: blur(4px);
     }
 
+    .help-dialog {
+      padding: 16px;
+    }
+
     .help-dialog::part(panel) {
       width: calc(100vw - 32px);
       max-width: 620px;
+      min-width: 0;
+      max-height: calc(100vh - 32px);
     }
 
     .help-content {
       display: flex;
       flex-direction: column;
-      max-height: 58vh;
+      gap: 20px;
+      max-height: min(62vh, 560px);
       overflow: auto;
-      padding: 2px 0 4px;
+      padding: 4px 2px 6px 0;
+      scrollbar-gutter: stable;
+    }
+
+    .help-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .help-content .help-section h3 {
+      margin: 0;
+      color: rgb(var(--mdui-color-on-surface));
+      font-size: var(--mdui-typescale-title-medium-size);
+      font-weight: var(--mdui-typescale-title-medium-weight);
+      line-height: var(--mdui-typescale-title-medium-line-height);
+      letter-spacing: var(--mdui-typescale-title-medium-tracking);
+    }
+
+    .help-content .help-steps {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding-left: 1.4em;
+      list-style: decimal;
+    }
+
+    .help-content .help-steps li {
+      margin: 0;
+      padding-left: 2px;
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-size: var(--mdui-typescale-body-medium-size);
+      line-height: 1.65;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .help-content .help-steps li::marker {
+      color: rgb(var(--mdui-color-on-surface-variant));
+      font-size: 0.92em;
     }
 
     .help-close { --shape-corner: var(--mdui-shape-corner-small); }
+
+    @media (max-width: 480px) {
+      .help-dialog::part(panel) { padding: 20px 16px; }
+      .help-content { gap: 16px; }
+    }
 
     @media (max-width: 1100px) {
       .workspace { padding: 26px 24px 38px; }
@@ -1022,18 +1074,12 @@ Gilbert</div>
     <div class="help-content mdui-prose">
       <section class="help-section">
         <h3>使用流程</h3>
-        <ol>
+        <ol class="help-steps">
           <li>选择“混淆”或“解混淆”模式。</li>
           <li>拖入图片、点击选择，或直接 Ctrl+V 粘贴。</li>
           <li>设置平移系数，并填写每次要执行的处理次数。</li>
           <li>点击开始；再次点击会在当前结果上继续累加。完成后可缩放、拖动或全屏查看，再下载结果。</li>
         </ol>
-      </section>
-
-      <section class="help-section">
-        <h3>简单原理</h3>
-        <p>把图片像素按 Gilbert 曲线重新排序，再整体平移一段距离；平移系数决定平移量，处理次数决定平移多少轮。</p>
-        <p>解混淆就是反向平移，必须使用与混淆相同的平移系数和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。</p>
       </section>
     </div>
     <mdui-button class="help-close" slot="action" variant="text">关闭</mdui-button>
@@ -1051,7 +1097,7 @@ Gilbert</div>
             </div>
           </div>
 
-          <div class="drop" tabindex="0" role="button" aria-label="选择图片">
+          <mdui-card class="drop" variant="outlined" clickable tabindex="0" role="button" aria-label="选择图片">
             <div class="drop-icon">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="3" width="18" height="18" rx="3"/>
@@ -1062,7 +1108,7 @@ Gilbert</div>
             <div class="drop-title">把图片拖到这里</div>
             <div class="drop-sub">或 <span class="link">点击选择文件</span> · 支持剪贴板粘贴</div>
             <input type="file" accept="image/*" hidden>
-          </div>
+          </mdui-card>
 
           <div class="file-row" hidden>
             <img class="file-thumb" alt="">
@@ -1096,7 +1142,7 @@ Gilbert</div>
                 max="1.617"
               >
                 <span slot="suffix" class="key-suffix">
-                  <button type="button" class="key-dice" aria-label="随机生成平移系数" title="随机生成">
+                  <mdui-button-icon class="key-dice" aria-label="随机生成平移系数" title="随机生成">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                       <rect x="3" y="3" width="18" height="18" rx="4"/>
                       <circle cx="8" cy="8" r="1.15" fill="currentColor" stroke="none"/>
@@ -1105,7 +1151,7 @@ Gilbert</div>
                       <circle cx="8" cy="16" r="1.15" fill="currentColor" stroke="none"/>
                       <circle cx="16" cy="16" r="1.15" fill="currentColor" stroke="none"/>
                     </svg>
-                  </button>
+                  </mdui-button-icon>
                 </span>
                 <span slot="helper">有效范围 0 &lt; 系数 &lt; 1.618，默认 1</span>
               </mdui-text-field>
@@ -1176,7 +1222,9 @@ Gilbert</div>
                 </svg>
               </mdui-button-icon>
             </mdui-tooltip>
-            <button type="button" class="zoom-level" title="恢复到 100%" aria-label="重置预览缩放" disabled>100%</button>
+            <mdui-tooltip content="恢复到 100%" placement="bottom">
+              <mdui-button class="zoom-level" variant="text" aria-label="重置预览缩放" disabled>100%</mdui-button>
+            </mdui-tooltip>
             <mdui-tooltip content="放大" placement="bottom">
               <mdui-button-icon class="zoom-in" aria-label="放大预览" disabled>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1287,9 +1335,6 @@ Gilbert</div>
           "help.step2": "拖入图片、点击选择，或直接 Ctrl+V 粘贴。",
           "help.step3": "设置平移系数，并填写每次要执行的处理次数。",
           "help.step4": "点击开始；再次点击会在当前结果上继续累加。完成后可缩放、拖动或全屏查看，再下载结果。",
-          "help.howTitle": "简单原理",
-          "help.how1": "把图片像素按 Gilbert 曲线重新排序，再整体平移一段距离；平移系数决定平移量，处理次数决定平移多少轮。",
-          "help.how2": "解混淆就是反向平移，必须使用与混淆相同的平移系数和累计次数。它属于像素置换，不是密码学加密，不建议用于敏感信息；需要完全还原时请勾选 PNG 无损输出。",
           "help.close": "关闭",
           "tool.chooseTitle": "选择图片",
           "tool.chooseDesc": "拖放、点击选择，或直接 Ctrl+V 粘贴",
@@ -1387,9 +1432,6 @@ Gilbert</div>
           "help.step2": "拖入圖片、點擊選擇，或直接 Ctrl+V 貼上。",
           "help.step3": "設定平移係數，並填寫每次要執行的處理次數。",
           "help.step4": "點擊開始；再次點擊會在目前結果上繼續累加。完成後可縮放、拖曳或全螢幕檢視，再下載結果。",
-          "help.howTitle": "簡單原理",
-          "help.how1": "把圖片像素按 Gilbert 曲線重新排序，再整體平移一段距離；平移係數決定平移量，處理次數決定平移多少輪。",
-          "help.how2": "解混淆就是反向平移，必須使用與混淆相同的平移係數和累計次數。它屬於像素置換，不是密碼學加密，不建議用於敏感資訊；需要完全還原時請勾選 PNG 無損輸出。",
           "help.close": "關閉",
           "tool.chooseTitle": "選擇圖片",
           "tool.chooseDesc": "拖放、點擊選擇，或直接 Ctrl+V 貼上",
@@ -1487,9 +1529,6 @@ Gilbert</div>
           "help.step2": "Drop an image, click to choose, or paste with Ctrl+V.",
           "help.step3": "Set the shift factor and the number of passes per click.",
           "help.step4": "Click start. Clicking again continues from the current result. Zoom, pan, or view fullscreen, then download.",
-          "help.howTitle": "How it works",
-          "help.how1": "Pixels are reordered along a Gilbert curve and shifted as a whole. The shift factor sets the shift; passes sets how many rounds are applied.",
-          "help.how2": "Unscrambling reverses the shift and requires the same shift factor and total passes. This is pixel permutation, not cryptography; do not use it for sensitive data. Enable PNG for lossless output.",
           "help.close": "Close",
           "tool.chooseTitle": "Choose an image",
           "tool.chooseDesc": "Drop, click to choose, or paste with Ctrl+V",
@@ -1673,13 +1712,6 @@ Gilbert</div>
             if (steps[index]) steps[index].textContent = t(key);
           });
         }
-        if (helpSections[1]) {
-          const title = helpSections[1].querySelector("h3");
-          if (title) title.textContent = t("help.howTitle");
-          const paragraphs = helpSections[1].querySelectorAll("p");
-          if (paragraphs[0]) paragraphs[0].textContent = t("help.how1");
-          if (paragraphs[1]) paragraphs[1].textContent = t("help.how2");
-        }
 
         const helpClose = $(".help-close");
         setLabel(helpClose, "help.close");
@@ -1769,8 +1801,9 @@ Gilbert</div>
 
         const zoomLevel = $(".zoom-level", root);
         if (zoomLevel) {
-          zoomLevel.setAttribute("title", t("preview.zoomReset"));
           zoomLevel.setAttribute("aria-label", t("preview.zoomResetLabel"));
+          const tip = zoomLevel.closest("mdui-tooltip");
+          if (tip) tip.setAttribute("content", t("preview.zoomReset"));
         }
 
         const zoomIn = $(".zoom-in", root);
