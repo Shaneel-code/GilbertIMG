@@ -2,7 +2,7 @@
 <html lang="zh-CN" class="mdui-theme-auto">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="renderer" content="webkit">
   <meta name="description" content="页面未找到。点击蛇开始一局贪吃蛇，或返回 GilbertIMG 图片混淆工具。">
   <meta name="theme-color" content="#4f1787">
@@ -10,8 +10,8 @@
   <link rel="icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="favicon.png">
 
-  <link rel="stylesheet" href="https://unpkg.com/mdui@2/mdui.css">
-  <script src="https://unpkg.com/mdui@2/mdui.global.js"></script>
+  <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/mdui@2.1.5/mdui.css">
+  <script src="https://fastly.jsdelivr.net/npm/mdui@2.1.5/mdui.global.js"></script>
   <script>
     (() => {
       try {
@@ -41,6 +41,11 @@
 
     * { box-sizing: border-box; }
 
+    @keyframes head-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
     html,
     body {
       width: 100%;
@@ -56,6 +61,12 @@
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
+      opacity: 0;
+    }
+
+    body.is-entering {
+      animation: head-in var(--mdui-motion-duration-medium3, 350ms)
+        var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
     }
 
     a { color: inherit; text-decoration: none; }
@@ -126,20 +137,10 @@
     .lang-toggle svg { display: block; }
 
     .github-link {
-      display: inline-grid;
-      place-items: center;
-      width: 40px;
-      height: 40px;
       flex: none;
       margin-right: 2px;
-      border-radius: 50%;
-      color: rgb(var(--mdui-color-on-surface-variant));
-      text-decoration: none;
-      transition: background-color 150ms ease;
     }
 
-    .github-link:hover { background-color: rgba(var(--mdui-color-on-surface), 0.08); }
-    .github-link:focus-visible { outline: 2px solid rgb(var(--mdui-color-primary)); outline-offset: -2px; }
     .github-link svg { display: block; }
 
     .theme-toggle svg { display: block; }
@@ -242,8 +243,8 @@
       pointer-events: none;
       text-shadow: 0 1px 0 rgba(var(--mdui-color-surface), 0.92);
       transition:
-        opacity 260ms var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
-        transform 260ms var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+        opacity var(--mdui-motion-duration-medium1, 250ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+        transform var(--mdui-motion-duration-medium1, 250ms) var(--mdui-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
     }
 
     .score-hud.is-visible {
@@ -316,6 +317,9 @@
 </head>
 
 <body>
+  <noscript>
+    <style>body { opacity: 1 !important; animation: none !important; }</style>
+  </noscript>
   <mdui-top-app-bar class="app-bar" variant="small">
     <mdui-top-app-bar-title>
       <span class="brand">
@@ -340,11 +344,11 @@
       </mdui-menu>
     </mdui-dropdown>
 
-    <a class="github-link" href="https://github.com/Shaneel-code/GilbertIMG" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="GitHub 仓库">
+    <mdui-button-icon class="github-link" href="https://github.com/Shaneel-code/GilbertIMG" target="_blank" rel="noreferrer" aria-label="GitHub 仓库" title="GitHub 仓库">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
       </svg>
-    </a>
+    </mdui-button-icon>
 
     <mdui-button-icon class="theme-toggle" aria-label="切换深色模式">
       <svg class="icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -379,6 +383,10 @@
   <script>
     (() => {
       "use strict";
+
+      window.setTimeout(() => {
+        document.body.classList.add("is-entering");
+      }, 3000);
 
       const I18N = {
         "zh-CN": {
@@ -1081,6 +1089,47 @@
       draw(performance.now());
       window.requestAnimationFrame(frame);
     })();
+  </script>
+
+  <script type="module">
+    const revealPage = () => {
+      requestAnimationFrame(() => document.body.classList.add("is-entering"));
+    };
+
+    try {
+      const tags = [
+        ...new Set(
+          Array.from(document.querySelectorAll("*"))
+            .filter((element) => element.tagName.startsWith("MDUI-"))
+            .map((element) => element.tagName.toLowerCase())
+        )
+      ];
+
+      await Promise.allSettled(
+        tags.map((tag) => customElements.whenDefined(tag))
+      );
+
+      const components = Array.from(document.querySelectorAll("*")).filter(
+        (element) =>
+          element.tagName.startsWith("MDUI-") &&
+          element.updateComplete &&
+          typeof element.updateComplete.then === "function"
+      );
+
+      await Promise.allSettled(
+        components.map((component) => component.updateComplete)
+      );
+
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    } catch (error) {
+      console.warn("MDUI 组件初始化等待失败，直接启动页面动画", error);
+    } finally {
+      revealPage();
+    }
   </script>
 </body>
 </html>
