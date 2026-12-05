@@ -23,6 +23,7 @@
           root.dataset.theme = saved;
         }
       } catch (error) {}
+      document.addEventListener("gesturestart", (event) => event.preventDefault(), { passive: false });
     })();
   </script>
 
@@ -53,7 +54,7 @@
       margin: 0;
       overflow: hidden;
       background: rgb(var(--mdui-color-surface));
-      touch-action: manipulation;
+      touch-action: pan-x pan-y;
     }
 
     body {

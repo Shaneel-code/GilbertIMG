@@ -22,6 +22,7 @@
           root.dataset.theme = saved;
         }
       } catch (error) {}
+      document.addEventListener("gesturestart", (event) => event.preventDefault(), { passive: false });
     })();
   </script>
 
@@ -112,7 +113,7 @@
     html {
       scroll-behavior: smooth;
       background: rgb(var(--mdui-color-surface));
-      touch-action: manipulation;
+      touch-action: pan-x pan-y;
     }
 
     body {
@@ -123,7 +124,7 @@
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
-      touch-action: manipulation;
+      touch-action: pan-x pan-y;
     }
 
     a {
@@ -699,6 +700,7 @@
       min-height: 600px;
       padding: var(--stage-pad, 20px);
       overflow: hidden;
+      touch-action: pan-y;
       background-color: rgb(var(--mdui-color-surface-container-lowest));
       background-image:
         linear-gradient(45deg, rgba(var(--mdui-color-outline-variant), 0.16) 25%, transparent 25%, transparent 75%, rgba(var(--mdui-color-outline-variant), 0.16) 75%),
@@ -708,12 +710,18 @@
       box-shadow: inset 0 0 0 1px rgba(var(--mdui-color-outline-variant), 0.65);
     }
 
-    .preview-stage.is-zoomed {
-      cursor: grab;
+    .preview-stage.is-gesturable {
       touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
-    .preview-stage.is-panning { cursor: grabbing; }
+    .preview-stage.is-zoomed {
+      cursor: grab;
+    }
+
+    .preview-stage.is-panning,
+    .preview-stage.is-gesturing { cursor: grabbing; }
 
     .preview-canvas {
       position: absolute;
@@ -1956,6 +1964,10 @@ Gilbert</div>
           this.panX = 0;
           this.panY = 0;
           this.panning = null;
+          this.pointers = new Map();
+          this.pinch = null;
+          this.lastTap = null;
+          this.suppressDblclickUntil = 0;
           this.stageState = { key: "preview.notProcessed", vars: {} };
           this.resultInfo = null;
           this.lastProgress = 0;
@@ -2112,8 +2124,9 @@ Gilbert</div>
           el.previewStage.addEventListener("pointermove", (event) => this.movePan(event));
           el.previewStage.addEventListener("pointerup", (event) => this.endPan(event));
           el.previewStage.addEventListener("pointercancel", (event) => this.endPan(event));
-          el.previewStage.addEventListener("dblclick", () => {
-            if (this.file) this.resetZoom();
+          el.previewStage.addEventListener("dblclick", (event) => {
+            if (!this.file || performance.now() < this.suppressDblclickUntil) return;
+            this.toggleZoomAt(event.clientX, event.clientY);
           });
           el.previewStage.addEventListener("wheel", (event) => {
             if (!this.file || !(event.ctrlKey || event.metaKey)) return;
@@ -2347,6 +2360,7 @@ Gilbert</div>
             requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.remove("no-transition")));
           }
 
+          stage.classList.toggle("is-gesturable", Boolean(this.file));
           stage.classList.toggle("is-zoomed", this.zoom > 1.001 && Boolean(this.file));
           this.syncPreviewTools();
         }
@@ -2368,13 +2382,45 @@ Gilbert</div>
         }
 
         startPan(event) {
-          if (!this.file || this.zoom <= 1.001 || event.button !== 0) return;
+          if (!this.file || event.button !== 0) return;
           if (event.target instanceof Element && event.target.closest(".preview-tools")) return;
+
+          if (event.pointerType === "touch") {
+            this.pointers.set(event.pointerId, {
+              x: event.clientX,
+              y: event.clientY,
+              startX: event.clientX,
+              startY: event.clientY,
+              time: performance.now()
+            });
+
+            if (this.pointers.size === 2) {
+              this.pointers.forEach((point, id) => {
+                try {
+                  this.el.previewStage.setPointerCapture(id);
+                } catch (error) {
+                }
+              });
+              this.beginPinch();
+              event.preventDefault();
+              return;
+            }
+
+            if (this.pinch) {
+              event.preventDefault();
+              return;
+            }
+          }
+
+          if (this.zoom <= 1.001) return;
 
           this.panning = {
             id: event.pointerId,
             x: event.clientX,
             y: event.clientY,
+            startX: event.clientX,
+            startY: event.clientY,
+            time: performance.now(),
             panX: this.panX,
             panY: this.panY
           };
@@ -2388,6 +2434,17 @@ Gilbert</div>
         }
 
         movePan(event) {
+          if (event.pointerType === "touch" && this.pointers.has(event.pointerId)) {
+            const point = this.pointers.get(event.pointerId);
+            point.x = event.clientX;
+            point.y = event.clientY;
+            if (this.pinch) {
+              this.movePinch();
+              event.preventDefault();
+              return;
+            }
+          }
+
           if (!this.panning || event.pointerId !== this.panning.id) return;
           this.panX = this.panning.panX + event.clientX - this.panning.x;
           this.panY = this.panning.panY + event.clientY - this.panning.y;
@@ -2395,11 +2452,114 @@ Gilbert</div>
         }
 
         endPan(event) {
+          if (event && event.pointerType === "touch") {
+            const point = this.pointers.get(event.pointerId);
+            this.pointers.delete(event.pointerId);
+
+            if (this.pinch) {
+              this.endPinch();
+              if (event.cancelable) event.preventDefault();
+              return;
+            }
+
+            if (point && this.isTap(point, event)) {
+              this.handleTap(event);
+            }
+          }
+
           if (!this.panning || (event && event.pointerId !== this.panning.id)) return;
+          if (event && event.pointerType !== "touch" && this.isTap(this.panning, event)) this.handleTap(event);
           this.panning = null;
           this.el.previewStage.classList.remove("is-panning");
           this.el.previewCanvas.classList.remove("no-transition");
           this.applyZoom();
+        }
+
+        beginPinch() {
+          const points = [...this.pointers.values()];
+          if (points.length < 2) return;
+
+          const a = points[0];
+          const b = points[1];
+          const rect = this.el.previewStage.getBoundingClientRect();
+          this.pinch = {
+            distance: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+            zoom: this.zoom,
+            panX: this.panX,
+            panY: this.panY,
+            focalX: (a.x + b.x) / 2 - rect.left - rect.width / 2,
+            focalY: (a.y + b.y) / 2 - rect.top - rect.height / 2
+          };
+          this.panning = null;
+          this.lastTap = null;
+          this.el.previewStage.classList.remove("is-panning");
+          this.el.previewStage.classList.add("is-gesturing");
+          this.el.previewCanvas.classList.add("no-transition");
+        }
+
+        movePinch() {
+          if (!this.pinch) return;
+          const points = [...this.pointers.values()];
+          if (points.length < 2) return;
+
+          const a = points[0];
+          const b = points[1];
+          const rect = this.el.previewStage.getBoundingClientRect();
+          const distance = Math.hypot(b.x - a.x, b.y - a.y);
+          const nextZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, this.pinch.zoom * distance / this.pinch.distance));
+          const focalX = (a.x + b.x) / 2 - rect.left - rect.width / 2;
+          const focalY = (a.y + b.y) / 2 - rect.top - rect.height / 2;
+          const contentX = (this.pinch.focalX - this.pinch.panX) / this.pinch.zoom;
+          const contentY = (this.pinch.focalY - this.pinch.panY) / this.pinch.zoom;
+
+          this.zoom = nextZoom;
+          this.panX = focalX - contentX * nextZoom;
+          this.panY = focalY - contentY * nextZoom;
+          this.applyZoom(false);
+        }
+
+        endPinch() {
+          this.pinch = null;
+          this.el.previewStage.classList.remove("is-gesturing");
+          this.el.previewCanvas.classList.remove("no-transition");
+          this.applyZoom();
+        }
+
+        isTap(point, event) {
+          return performance.now() - point.time < 280
+            && Math.hypot(event.clientX - point.startX, event.clientY - point.startY) < 8;
+        }
+
+        handleTap(event) {
+          const now = performance.now();
+          const last = this.lastTap;
+          if (last && now - last.time < 320
+            && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24) {
+            this.lastTap = null;
+            this.suppressDblclickUntil = now + 600;
+            this.toggleZoomAt(event.clientX, event.clientY);
+            return;
+          }
+          this.lastTap = { x: event.clientX, y: event.clientY, time: now };
+        }
+
+        toggleZoomAt(clientX, clientY) {
+          if (!this.file) return;
+          this.zoomAt(this.zoom > 1.001 ? 1 : 2, clientX, clientY);
+        }
+
+        zoomAt(next, clientX, clientY, animated = true) {
+          if (!this.file) return;
+          const rect = this.el.previewStage.getBoundingClientRect();
+          const focalX = clientX - rect.left - rect.width / 2;
+          const focalY = clientY - rect.top - rect.height / 2;
+          const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+          const ratio = clamped / this.zoom;
+
+          this.panX = focalX - (focalX - this.panX) * ratio;
+          this.panY = focalY - (focalY - this.panY) * ratio;
+          this.zoom = clamped;
+          this.applyZoom(animated);
         }
 
         async toggleFullscreen() {

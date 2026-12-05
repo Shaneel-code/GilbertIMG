@@ -19,6 +19,8 @@
   <a href="https://github.com/Shaneel-code/GilbertIMG"><img src="https://img.shields.io/badge/GitHub-Shaneel--code%2FGilbertIMG-181717?style=flat-square&logo=github" alt="GitHub 儲存庫"></a>
   <img src="https://img.shields.io/badge/%E7%B4%94%E5%89%8D%E7%AB%AF-%E6%9C%AC%E5%9C%B0%E8%99%95%E7%90%86-2e7d32?style=flat-square" alt="純前端，本機處理">
   <a href="https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
+  <br>
+  <sub><a href="README.MD">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a></sub>
 </p>
 
 </div>
@@ -87,9 +89,3 @@ shift  = (offset × times) mod N
 ## 授權
 
 本專案以 [MIT License](https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE) 發布。
-
-<p align="center">
-  <a href="README.MD">简体中文</a> ·
-  <a href="README.zh-TW.md">繁體中文</a> ·
-  <a href="README.en.md">English</a>
-</p>

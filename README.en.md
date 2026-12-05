@@ -19,6 +19,8 @@
   <a href="https://github.com/Shaneel-code/GilbertIMG"><img src="https://img.shields.io/badge/GitHub-Shaneel--code%2FGilbertIMG-181717?style=flat-square&logo=github" alt="GitHub repository"></a>
   <img src="https://img.shields.io/badge/Client--side-local%20processing-2e7d32?style=flat-square" alt="Client-side, local processing">
   <a href="https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
+  <br>
+  <sub><a href="README.MD">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a></sub>
 </p>
 
 </div>
@@ -87,9 +89,3 @@ Repeated processing with the same `key` accumulates the shift. JPEG is lossy; us
 ## License
 
 Released under the [MIT License](https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE).
-
-<p align="center">
-  <a href="README.MD">简体中文</a> ·
-  <a href="README.zh-TW.md">繁體中文</a> ·
-  <a href="README.en.md">English</a>
-</p>
