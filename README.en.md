@@ -4,9 +4,9 @@
 
 <h1>GilbertIMG</h1>
 
-<p><strong>Image scrambling / unscrambling tool based on Gilbert space-filling curves</strong></p>
+<p><strong>Image scrambling and unscrambling with Gilbert space-filling curves</strong></p>
 
-<p>Pixels are shifted along the curve, preserving spatial correlation so scrambled images still compress well with JPEG.</p>
+<p>Pixels are rearranged along a Gilbert curve, changing the image's appearance while retaining as much local spatial correlation as possible.</p>
 
 <p>
   <a href="https://gilbertimg.pages.dev/?lang=en">
@@ -25,64 +25,69 @@
 
 </div>
 
-
 ## Features
 
-- Runs entirely in the browser; images are never uploaded
-- Gilbert curve supports arbitrary rectangular sizes
-- Custom `key` and pass count, with cumulative processing
-- Separate scramble and unscramble workspaces; reverse with the same parameters
-- Zoom, pan, and fullscreen preview
-- JPEG quality 1 by default; optional lossless PNG
+- Processes images locally in the browser; images are not uploaded to a server
+- Uses a Gilbert curve to generate the pixel traversal order and supports rectangular dimensions
+- Lets you set a `key` and pass count, with further processing applied to the current result
+- Provides separate scramble and unscramble actions that can be reversed with the corresponding parameters
+- Supports zooming, panning, and fullscreen preview
+- Exports JPEG at quality 1 by default, with PNG also available
 - Interface available in Simplified Chinese, Traditional Chinese, and English
 
 ## Usage
 
 Online: [Cloudflare Pages](https://gilbertimg.pages.dev/?lang=en) · [GitHub Pages](https://shaneel-code.github.io/GilbertIMG/?lang=en)
 
-Local: open `index.html` directly in a browser. No install or build step is required. For offline use, host the MDUI CSS / JS locally first.
+### Run locally
+
+Download `index.html` from the repository and open it in a modern browser. The application does not require dependency installation or a build step.
+
+The regular repository version loads MDUI from a CDN. For use without an internet connection, download `gilbertimg-offline.zip` from GitHub Releases. This offline package is assembled by GitHub Actions and includes local MDUI files, so the page does not need to fetch MDUI from a CDN at runtime.
+
+### Controls
 
 | Action | Description |
 | --- | --- |
-| Upload | Click the drop zone, drag an image in, or press `Ctrl + V` to paste |
-| Key | `0 < key < 1.618`, default `1`; the dice button picks a random value |
-| Passes | Added on each click, range `1–999999` |
+| Upload | Select the upload area, drag an image onto the page, or press `Ctrl + V` to paste |
+| Key | `0 < key < 1.618`; the default is `1`. The dice button generates a random value |
+| Passes | Number of passes to apply per click; range `1–999999` |
 | Start | Continue scrambling or unscrambling from the current result |
-| Restore | Return to the image loaded in this session and reset the total count |
-| Download | Save the current result; enable PNG when exact restoration matters |
+| Restore | Return to the image loaded in the current session and reset the accumulated pass count |
+| Download | Save the current result; choose PNG when lossless pixel data is required |
 
-Unscrambling requires the same `key` and total pass count used for scrambling. If the key changed midway, reverse each segment with its original parameters.
+To unscramble an image, use the `key` and pass count corresponding to the scrambling operation. If the `key` was changed during processing, reverse the operations in segments using their original parameters.
 
-## Project structure
+## Project files
+
+The current application uses the root-level `index.html` as its entry point. The page structure, styles, and main interaction logic are kept in that file. The project does not currently use a modular `src/` directory or a separate frontend build process.
 
 ```text
 GilbertIMG/
-├── index.html
-├── src/
-│   ├── core/            # Gilbert curve, pixel permutation, image codec
-│   ├── workers/         # background pixel processing
-│   ├── components/      # upload, controls, preview
-│   ├── services/        # processing orchestration, preference storage
-│   ├── i18n/            # Simplified Chinese, Traditional Chinese, English
-│   ├── styles/          # page styles
-│   ├── boot.js          # theme bootstrap and gesture zoom prevention
-│   └── app.js           # page initialization and workspace control
+├── .github/
+│   └── workflows/     # Offline-package workflow
+├── index.html          # Application page
+├── 404.html            # Static-site 404 page
+├── favicon.ico         # Site icon
+├── favicon.png         # Icon displayed in the README
+├── README.md           # Simplified Chinese documentation
+├── README.zh-TW.md     # Traditional Chinese documentation
+├── README.en.md        # English documentation
+└── LICENSE             # MIT License
 ```
 
-`index.html` loads `src/styles/index.css` from `<head>` and loads the scripts in `src` in order. When the page is opened through `file://`, the worker is unavailable and `ImageService` falls back to the main thread.
+GitHub Actions prepares the offline distribution package with local MDUI files. This workflow packages and publishes the offline version; it does not mean that the application source uses a modular directory structure or requires a build step to run.
 
-## Development
+## Development and releases
 
-There is no build step; refresh the browser after editing `src`.
+To modify the application, edit `index.html` directly. The regular web version does not require dependency installation or a build step.
 
-## Release
-
-Pushes to `main` rebuild the `latest-build` GitHub Release. The asset is `gilbertimg-offline.zip`, with MDUI included locally. The workflow can also be run manually from Actions.
+GitHub Actions updates the `latest-build` Release after changes are pushed to `main` and creates `gilbertimg-offline.zip`. The archive includes local MDUI files for environments where the CDN is unavailable. You can also run the `Release` workflow manually from the GitHub Actions page.
 
 ## Algorithm
 
-1. Generate the pixel traversal order `order` with a Gilbert curve
-2. Compute the shift:
+1. Generate the pixel traversal order, `order`, from the image dimensions using a Gilbert curve.
+2. Calculate the cyclic shift from the pixel count, `key`, and pass count:
 
 ```text
 N = width × height
@@ -90,20 +95,22 @@ offset = round(((√5 - 1) / 2) × N × key)
 shift  = (offset × times) mod N
 ```
 
-3. Shift pixels along the order:
+3. Move pixels along the traversal order:
 
 ```text
-scramble: dst[order[(i + shift) mod N]] = src[order[i]]
+scramble:   dst[order[(i + shift) mod N]] = src[order[i]]
 unscramble: dst[order[i]] = src[order[(i + shift) mod N]]
 ```
 
-Repeated processing with the same `key` accumulates the shift. JPEG is lossy; use PNG when pixel-exact restoration is required.
+Repeated processing with the same `key` accumulates the shift. This is a pixel-position permutation, not cryptographic encryption. It is intended for image scrambling and visual effects, not for securely protecting sensitive images.
 
-## Notes
+## Formats and notes
 
-- Images are processed only in the browser Canvas and are never uploaded. MDUI is loaded from a CDN.
-- After social platforms recompress or resize an image, the pixel data cannot be restored exactly.
-- The site is fully static and can be deployed to any static host.
+- Images are processed in the browser using Canvas. The application does not upload them to a server.
+- The regular web version loads MDUI from a CDN; the offline Release includes the MDUI files locally.
+- JPEG is lossy. Even at quality 1, it cannot guarantee pixel-exact restoration. Choose PNG when the original pixel data must be preserved.
+- Images recompressed, resized, or converted by social platforms may no longer be accurately unscrambled.
+- The project is a static website and can be deployed to any static hosting service.
 
 ## References
 
