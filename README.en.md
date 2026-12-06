@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Client--side-local%20processing-2e7d32?style=flat-square" alt="Client-side, local processing">
   <a href="https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
   <br>
-  <sub><a href="README.MD">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a></sub>
+  <sub><a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a></sub>
 </p>
 
 </div>
@@ -52,6 +52,28 @@ Local: open `index.html` directly in a browser. No install or build step is requ
 | Download | Save the current result; enable PNG when exact restoration matters |
 
 Unscrambling requires the same `key` and total pass count used for scrambling. If the key changed midway, reverse each segment with its original parameters.
+
+## Project structure
+
+```text
+GilbertIMG/
+├── index.html
+├── src/
+│   ├── core/            # Gilbert curve, pixel permutation, image codec
+│   ├── workers/         # background pixel processing
+│   ├── components/      # upload, controls, preview
+│   ├── services/        # processing orchestration, preference storage
+│   ├── i18n/            # Simplified Chinese, Traditional Chinese, English
+│   ├── styles/          # page styles
+│   ├── boot.js          # theme bootstrap and gesture zoom prevention
+│   └── app.js           # page initialization and workspace control
+```
+
+`index.html` loads `src/styles/index.css` from `<head>` and loads the scripts in `src` in order. When the page is opened through `file://`, the worker is unavailable and `ImageService` falls back to the main thread.
+
+## Development
+
+There is no build step; refresh the browser after editing `src`.
 
 ## Algorithm
 

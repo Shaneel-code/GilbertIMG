@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/%E7%B4%94%E5%89%8D%E7%AB%AF-%E6%9C%AC%E5%9C%B0%E8%99%95%E7%90%86-2e7d32?style=flat-square" alt="純前端，本機處理">
   <a href="https://github.com/Shaneel-code/GilbertIMG/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
   <br>
-  <sub><a href="README.MD">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a></sub>
+  <sub><a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a></sub>
 </p>
 
 </div>
@@ -52,6 +52,28 @@
 | 下載 | 儲存目前結果；需要精確還原時勾選 PNG |
 
 解混淆需使用與混淆相同的 `key` 和累計次數。中途換過 `key` 時，要按原來的分段參數逐步還原。
+
+## 專案結構
+
+```text
+GilbertIMG/
+├── index.html
+├── src/
+│   ├── core/            # Gilbert 曲線、像素置換、圖像編解碼
+│   ├── workers/         # 背景像素處理
+│   ├── components/      # 上傳、參數、預覽
+│   ├── services/        # 圖像處理調度、偏好儲存
+│   ├── i18n/            # 簡體中文、繁體中文、English
+│   ├── styles/          # 頁面樣式
+│   ├── boot.js          # 主題預設與手勢縮放阻止
+│   └── app.js           # 頁面初始化與工作區控制
+```
+
+`index.html` 在 `<head>` 中載入 `src/styles/index.css`，並按順序載入 `src` 下的腳本。用 `file://` 開啟頁面時 Worker 不可用，`ImageService` 自動回退到主執行緒。
+
+## 開發
+
+頁面不需要建置步驟，修改 `src` 後重新整理瀏覽器即可。
 
 ## 演算法
 
