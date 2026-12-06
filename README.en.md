@@ -75,6 +75,10 @@ GilbertIMG/
 
 There is no build step; refresh the browser after editing `src`.
 
+## Release
+
+Pushes to `main` rebuild the `latest-build` GitHub Release. The asset is `gilbertimg-offline.zip`, with MDUI included locally. The workflow can also be run manually from Actions.
+
 ## Algorithm
 
 1. Generate the pixel traversal order `order` with a Gilbert curve

@@ -1,3 +1,6 @@
-# Local test setup
+# Local tests
 /tests/
-/package.json
+
+# Dependencies and release output
+/node_modules/
+/dist/

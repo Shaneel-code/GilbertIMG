@@ -75,6 +75,10 @@ GilbertIMG/
 
 页面不需要构建步骤，修改 `src` 后刷新浏览器即可。
 
+## 发布
+
+推送 `main` 后，GitHub Actions 会重新构建 `latest-build` Release，资产为 `gilbertimg-offline.zip`，其中 MDUI 使用本地文件。也可以在 Actions 中手动运行 `Release`。
+
 ## 算法
 
 1. 用 Gilbert 曲线生成像素遍历顺序 `order`

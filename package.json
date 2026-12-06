@@ -1,0 +1,13 @@
+{
+  "name": "gilbertimg",
+  "version": "1.0.0",
+  "private": true,
+  "description": "基于 Gilbert 空间填充曲线的图片混淆 / 解混淆工具",
+  "scripts": {
+    "build": "node scripts/build-release.mjs"
+  },
+  "devDependencies": {
+    "mdui": "2.1.5"
+  },
+  "license": "MIT"
+}

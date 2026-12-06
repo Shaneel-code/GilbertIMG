@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "404.html"
+      - "favicon.ico"
+      - "favicon.png"
+      - "LICENSE"
+      - "README.md"
+      - "README.en.md"
+      - "README.zh-TW.md"
+      - "src/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-latest
+  cancel-in-progress: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build offline bundle
+        run: npm run build
+
+      - name: Verify offline assets
+        run: |
+          test -f dist/vendor/mdui/mdui.css
+          test -f dist/vendor/mdui/mdui.global.js
+          test -f dist/build-info.json
+          ! grep -R "fastly.jsdelivr.net/npm/mdui@" dist/index.html dist/404.html
+
+      - name: Create release archive
+        run: |
+          cd dist
+          zip -r ../gilbertimg-offline.zip .
+
+      - name: Publish latest build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if gh release view latest-build >/dev/null 2>&1; then
+            gh release delete latest-build --yes --cleanup-tag
+          fi
+          gh release create latest-build gilbertimg-offline.zip \
+            --target "${GITHUB_SHA}" \
+            --title "Latest offline build (${SHORT_SHA})" \
+            --notes "Offline build generated from ${GITHUB_SHA}." \
+            --latest
