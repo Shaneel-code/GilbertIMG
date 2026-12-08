@@ -29,10 +29,11 @@
 
 - Processes images locally in the browser; images are not uploaded to a server
 - Uses a Gilbert curve to generate the pixel traversal order and supports rectangular dimensions
-- Lets you set a `key` and pass count, with further processing applied to the current result
+- Lets you set a shift factor and pass count, with further processing applied to the current result
+- Optional color inversion before encoding; RGB channels are inverted and alpha is preserved
 - Provides separate scramble and unscramble actions that can be reversed with the corresponding parameters
 - Supports zooming, panning, and fullscreen preview
-- Exports JPEG at quality 1 by default, with PNG also available
+- Exports JPEG at quality 1 by default; Lossless output (PNG) is also available
 - Interface available in Simplified Chinese, Traditional Chinese, and English
 
 ## Usage
@@ -41,7 +42,9 @@ Online: [Cloudflare Pages](https://gilbertimg.pages.dev/?lang=en) · [GitHub Pag
 
 ### Run locally
 
-Download `index.html` from the repository and open it in a modern browser. The application does not require dependency installation or a build step.
+Clone or download the full repository and open the root-level `index.html` in a modern browser. The page loads scripts from `src/` through relative paths, uses no bundler, and does not require dependency installation.
+
+When opened directly through `file://`, Web Workers are unavailable and the application falls back to the main thread.
 
 The regular repository version loads MDUI from a CDN. For use without an internet connection, download `gilbertimg-offline.zip` from GitHub Releases. This offline package is assembled by GitHub Actions and includes local MDUI files, so the page does not need to fetch MDUI from a CDN at runtime.
 
@@ -50,48 +53,73 @@ The regular repository version loads MDUI from a CDN. For use without an interne
 | Action | Description |
 | --- | --- |
 | Upload | Select the upload area, drag an image onto the page, or press `Ctrl + V` to paste |
-| Key | `0 < key < 1.618`; the default is `1`. The dice button generates a random value |
+| Shift factor | Controls the offset applied per pass. Enter a number greater than 0 and less than 1.618; default `1`. The dice button generates a random value |
 | Passes | Number of passes to apply per click; range `1–999999` |
+| Invert colors | Inverts RGB channels before encoding; alpha transparency is preserved |
+| Lossless output | Encodes as PNG when enabled; otherwise outputs JPEG at quality 1 |
 | Start | Continue scrambling or unscrambling from the current result |
 | Restore | Return to the image loaded in the current session and reset the accumulated pass count |
-| Download | Save the current result; choose PNG when lossless pixel data is required |
+| Download | Save the current result |
 
-To unscramble an image, use the `key` and pass count corresponding to the scrambling operation. If the `key` was changed during processing, reverse the operations in segments using their original parameters.
+Color inversion affects only the exported colors; it does not change the shift factor, pass count, or accumulated pass count. To unscramble an image, use the same shift factor and pass count as the scrambling operation. If the shift factor changed during processing, reverse the operations in segments using the parameters used at each stage.
 
-## Project files
+## Project structure
 
-The current application uses the root-level `index.html` as its entry point. The page structure, styles, and main interaction logic are kept in that file. The project does not currently use a modular `src/` directory or a separate frontend build process.
+The application entry point is the root-level `index.html`. The page loads native scripts from `src/` in order and uses no bundler. `package.json` and `package-lock.json` are used only for offline Release builds; running the page directly does not require dependency installation.
 
 ```text
 GilbertIMG/
 ├── .github/
-│   └── workflows/     # Offline-package workflow
-├── index.html          # Application page
-├── 404.html            # Static-site 404 page
-├── favicon.ico         # Site icon
-├── favicon.png         # Icon displayed in the README
-├── README.md           # Simplified Chinese documentation
-├── README.zh-TW.md     # Traditional Chinese documentation
-├── README.en.md        # English documentation
-└── LICENSE             # MIT License
+│   └── workflows/
+│       └── release.yml       # Offline packaging and Release updates
+├── .gitignore                # Git ignore rules
+├── scripts/
+│   └── build-release.mjs     # Offline package build
+├── src/
+│   ├── core/                 # Gilbert curve, pixel permutation, color inversion, image codec
+│   ├── workers/              # Web Worker image processing
+│   ├── components/           # Upload, controls, preview
+│   ├── services/             # Processing orchestration and preference storage
+│   ├── i18n/                 # Simplified Chinese, Traditional Chinese, English
+│   ├── styles/               # Page styles
+│   ├── boot.js               # Theme and startup logic
+│   └── app.js                # Page initialization and workspace control
+├── index.html                # Application page
+├── 404.html                  # Static-site 404 page
+├── favicon.ico               # Site icon
+├── favicon.png               # Icon displayed in the README
+├── package.json              # Offline build configuration
+├── package-lock.json         # Dependency lockfile
+├── README.md                 # Simplified Chinese documentation
+├── README.zh-TW.md           # Traditional Chinese documentation
+├── README.en.md              # English documentation
+└── LICENSE                   # MIT License
 ```
 
-GitHub Actions prepares the offline distribution package with local MDUI files. This workflow packages and publishes the offline version; it does not mean that the application source uses a modular directory structure or requires a build step to run.
+GitHub Actions installs the pinned MDUI version with `npm ci`, runs `npm run build` to generate `dist/`, and packages `dist/` as `gilbertimg-offline.zip`. Source pages still load MDUI from the CDN; only the offline release uses the local copy.
 
 ## Development and releases
 
-To modify the application, edit `index.html` directly. The regular web version does not require dependency installation or a build step.
+The page structure is organized by the root-level `index.html`, with core logic under `src/`. The project uses no bundler; when adding a module, its position in the `index.html` script list must match its dependencies. Modules required by the Worker are loaded through `importScripts`.
 
-GitHub Actions updates the `latest-build` Release after changes are pushed to `main` and creates `gilbertimg-offline.zip`. The archive includes local MDUI files for environments where the CDN is unavailable. You can also run the `Release` workflow manually from the GitHub Actions page.
+To build the offline package locally:
+
+```bash
+npm ci
+npm run build
+```
+
+The build writes to `dist/`. Pushes to `main` update the `latest-build` Release and create `gilbertimg-offline.zip`; the archive includes local MDUI files for environments where the CDN is unavailable. The `Release` workflow can also be run manually from the GitHub Actions page.
 
 ## Algorithm
 
 1. Generate the pixel traversal order, `order`, from the image dimensions using a Gilbert curve.
-2. Calculate the cyclic shift from the pixel count, `key`, and pass count:
+2. Calculate the cyclic shift from the pixel count, shift factor, and pass count:
 
 ```text
 N = width × height
-offset = round(((√5 - 1) / 2) × N × key)
+k = shift factor
+offset = round(((√5 - 1) / 2) × N × k)
 shift  = (offset × times) mod N
 ```
 
@@ -102,13 +130,16 @@ scramble:   dst[order[(i + shift) mod N]] = src[order[i]]
 unscramble: dst[order[i]] = src[order[(i + shift) mod N]]
 ```
 
-Repeated processing with the same `key` accumulates the shift. This is a pixel-position permutation, not cryptographic encryption. It is intended for image scrambling and visual effects, not for securely protecting sensitive images.
+4. When color inversion is enabled, invert each pixel's RGB channels before encoding; the alpha channel is unchanged.
+
+Repeated processing with the same shift factor accumulates the shift. This is a pixel-position permutation, not cryptographic encryption. It is intended for image scrambling and visual effects, not for securely protecting sensitive images.
 
 ## Formats and notes
 
 - Images are processed in the browser using Canvas. The application does not upload them to a server.
+- Color inversion changes only the RGB channels; alpha transparency is unchanged.
 - The regular web version loads MDUI from a CDN; the offline Release includes the MDUI files locally.
-- JPEG is lossy. Even at quality 1, it cannot guarantee pixel-exact restoration. Choose PNG when the original pixel data must be preserved.
+- JPEG is lossy. Even at quality 1, it cannot guarantee pixel-exact restoration. Enable Lossless output when the original pixel data must be preserved.
 - Images recompressed, resized, or converted by social platforms may no longer be accurately unscrambled.
 - The project is a static website and can be deployed to any static hosting service.
 

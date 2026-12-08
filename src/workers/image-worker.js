@@ -1,11 +1,13 @@
 importScripts(
   "../core/gilbert.js",
   "../core/permutation.js",
+  "../core/color.js",
   "../core/image-codec.js"
 );
 
 const { buildGilbertOrder } = self.GilbertIMG.gilbert;
 const { computeShift, permuteImageData } = self.GilbertIMG.permutation;
+const { invertImageData } = self.GilbertIMG.color;
 const { bufferToBlob } = self.GilbertIMG.imageCodec;
 
 let cache = null;
@@ -20,7 +22,7 @@ function getPositions(width, height) {
 }
 
 self.onmessage = async (event) => {
-  const { id, buffer, width, height, mode, key, times, lossless } = event.data;
+  const { id, buffer, width, height, mode, key, times, invert, lossless } = event.data;
   const total = width * height;
 
   try {
@@ -42,6 +44,10 @@ self.onmessage = async (event) => {
         self.postMessage({ id, type: "progress", progress });
       }
     });
+
+    if (invert) {
+      invertImageData(target);
+    }
 
     const blob = await bufferToBlob(
       targetBuffer,

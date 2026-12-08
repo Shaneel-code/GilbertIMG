@@ -197,6 +197,8 @@
     const countHelper = $(".count-field [slot='helper']", scope);
     if (countHelper) countHelper.textContent = t("field.countHelp");
 
+    setLabel($(".invert-check", scope), "field.invert");
+    setText(scope, ".invert-help", "field.invertHelp");
     setLabel($(".lossless-check", scope), "field.lossless");
     setText(scope, ".lossless-help", "field.losslessHelp");
     setText(scope, ".mode-note", "run.note");
@@ -380,6 +382,7 @@
       }
 
       const lossless = this.controls.isLossless();
+      const invert = this.controls.isInvert();
       this.preview.setStageHint(this.mode === "encrypt" ? "stage.encrypting" : "stage.decrypting");
       this.busy = true;
       this.controls.setBusy(true);
@@ -397,6 +400,7 @@
           mode: this.mode,
           key: params.key,
           times: params.times,
+          invert,
           lossless,
           onProgress: (progress) => this.controls.setProgress(progress)
         });

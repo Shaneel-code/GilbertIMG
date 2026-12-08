@@ -36,6 +36,11 @@
       this.wheelFrame = 0;
       this.wheelDelta = 0;
       this.wheelPoint = null;
+      this.transformFrame = 0;
+      this.pendingToolSync = false;
+      this.metrics = null;
+      this.resizeObserver = null;
+      this.onWindowResize = null;
       this.stageState = { key: "preview.notProcessed", vars: {}, error: false };
 
       this.el = {
@@ -56,6 +61,7 @@
       };
 
       this.bindEvents();
+      this.bindResizeHandling();
       this.applyZoom(false);
       this.syncPreviewTools();
       this.renderStageHint();
@@ -82,8 +88,51 @@
       document.addEventListener("fullscreenchange", () => this.syncFullscreen());
     }
 
+    bindResizeHandling() {
+      const stage = this.el.previewStage;
+      if (!stage) return;
+
+      if (typeof ResizeObserver !== "undefined") {
+        this.resizeObserver = new ResizeObserver(() => {
+          this.invalidateMetrics();
+          this.applyZoom(false);
+        });
+        this.resizeObserver.observe(stage);
+        return;
+      }
+
+      this.onWindowResize = () => {
+        this.invalidateMetrics();
+        this.applyZoom(false);
+      };
+      window.addEventListener("resize", this.onWindowResize, { passive: true });
+    }
+
+    invalidateMetrics() {
+      this.metrics = null;
+    }
+
+    measureMetrics() {
+      const stage = this.el.previewStage;
+      if (!stage) return null;
+
+      const style = getComputedStyle(stage);
+      const pad = parseFloat(style.getPropertyValue("--stage-pad")) || 20;
+      const rect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+
+      return {
+        pad,
+        width: rect.width,
+        height: rect.height,
+        imageW: this.el.previewImg.offsetWidth || 0,
+        imageH: this.el.previewImg.offsetHeight || 0
+      };
+    }
+
     setHasImage(value) {
       this.hasImage = Boolean(value);
+      this.invalidateMetrics();
       this.el.previewStage.classList.toggle("is-gesturable", this.hasImage);
       this.syncPreviewTools();
     }
@@ -155,40 +204,52 @@
 
     showImage(url, options = {}) {
       if (options.resetView) this.resetView(false);
+      this.cancelScheduledTransform();
+      this.invalidateMetrics();
       this.el.previewImg.src = url;
       this.el.previewImg.hidden = false;
       this.el.emptyState.hidden = true;
       this.setHasImage(true);
+
+      const syncAfterLoad = () => {
+        this.invalidateMetrics();
+        this.applyZoom(false);
+      };
+      if (this.el.previewImg.complete) syncAfterLoad();
+      else this.el.previewImg.addEventListener("load", syncAfterLoad, { once: true });
+
       this.applyZoom(false);
       if (options.animate !== false) this.animatePreview();
       this.syncPreviewTools();
     }
 
+    isFitted() {
+      return Math.abs(this.zoom - 1) < 0.001;
+    }
+
     syncPreviewTools() {
       const ready = this.hasImage && Boolean(this.el.previewImg.src) && !this.el.previewImg.hidden;
-      this.el.zoomLevel.textContent = `${Math.round(this.zoom * 100)}%`;
+      this.el.zoomLevel.textContent = this.isFitted() ? this.i18n.t("preview.fit") : `${Math.round(this.zoom * 100)}%`;
       this.el.zoomLevel.disabled = !ready;
       this.el.zoomOut.disabled = !ready || this.zoom <= ZOOM_MIN + 0.001;
       this.el.zoomIn.disabled = !ready || this.zoom >= ZOOM_MAX - 0.001;
       this.el.fullscreenBtn.disabled = !ready;
     }
 
-    applyZoom(animated = true) {
+    applyZoom(animated = true, syncTools = true) {
       const stage = this.el.previewStage;
       const canvas = this.el.previewCanvas;
       if (!stage || !canvas) return;
 
-      const style = getComputedStyle(stage);
-      const pad = parseFloat(style.getPropertyValue("--stage-pad")) || 20;
-      const rect = stage.getBoundingClientRect();
-      if (!rect.width || !rect.height) {
-        this.syncPreviewTools();
+      const metrics = this.metrics || (this.metrics = this.measureMetrics());
+      if (!metrics) {
+        if (syncTools) this.syncPreviewTools();
         return;
       }
-      const availableW = Math.max(0, rect.width - pad * 2);
-      const availableH = Math.max(0, rect.height - pad * 2);
-      const imageW = this.el.previewImg.offsetWidth || 0;
-      const imageH = this.el.previewImg.offsetHeight || 0;
+      const availableW = Math.max(0, metrics.width - metrics.pad * 2);
+      const availableH = Math.max(0, metrics.height - metrics.pad * 2);
+      const imageW = metrics.imageW;
+      const imageH = metrics.imageH;
       const maxX = Math.max(0, (imageW * this.zoom - availableW) / 2);
       const maxY = Math.max(0, (imageH * this.zoom - availableH) / 2);
 
@@ -210,7 +271,27 @@
 
       stage.classList.toggle("is-gesturable", this.hasImage);
       stage.classList.toggle("is-zoomed", this.zoom > 1.001 && this.hasImage);
-      this.syncPreviewTools();
+      if (syncTools) this.syncPreviewTools();
+    }
+
+    scheduleTransform(syncTools = false) {
+      this.pendingToolSync = this.pendingToolSync || syncTools;
+      if (this.transformFrame) return;
+
+      this.transformFrame = requestAnimationFrame(() => {
+        this.transformFrame = 0;
+        const shouldSyncTools = this.pendingToolSync;
+        this.pendingToolSync = false;
+        this.applyZoom(false, shouldSyncTools);
+      });
+    }
+
+    cancelScheduledTransform() {
+      if (this.transformFrame) {
+        cancelAnimationFrame(this.transformFrame);
+        this.transformFrame = 0;
+      }
+      this.pendingToolSync = false;
     }
 
     setZoomMotion(animated = true, wheel = false) {
@@ -224,12 +305,14 @@
       const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
       const rounded = Math.round(clamped / ZOOM_STEP) * ZOOM_STEP;
       if (Math.abs(rounded - this.zoom) < 0.001) return;
+      this.cancelScheduledTransform();
       this.setZoomMotion(true);
       this.zoom = rounded;
       this.applyZoom();
     }
 
     resetView(animated = true) {
+      this.cancelScheduledTransform();
       this.zoom = 1;
       this.panX = 0;
       this.panY = 0;
@@ -268,6 +351,7 @@
     startPan(event) {
       if (!this.hasImage || event.button !== 0) return;
       if (event.target instanceof Element && event.target.closest(".preview-tools")) return;
+      this.cancelScheduledTransform();
 
       if (event.pointerType === "touch") {
         this.pointers.set(event.pointerId, {
@@ -332,7 +416,7 @@
       if (!this.panning || event.pointerId !== this.panning.id) return;
       this.panX = this.panning.panX + event.clientX - this.panning.x;
       this.panY = this.panning.panY + event.clientY - this.panning.y;
-      this.applyZoom(false);
+      this.scheduleTransform(false);
     }
 
     endPan(event) {
@@ -342,6 +426,7 @@
 
         if (this.pinch) {
           this.endPinch();
+          if (event.type === "pointerup") this.resumePanAfterPinch();
           if (event.cancelable) event.preventDefault();
           return;
         }
@@ -353,24 +438,58 @@
 
       if (!this.panning || (event && event.pointerId !== this.panning.id)) return;
       if (event && event.pointerType !== "touch" && this.isTap(this.panning, event)) this.handleTap(event);
+      this.cancelScheduledTransform();
       this.panning = null;
       this.el.previewStage.classList.remove("is-panning");
       this.el.previewCanvas.classList.remove("no-transition");
       this.applyZoom();
     }
 
+    resumePanAfterPinch() {
+      const remaining = [...this.pointers.entries()];
+      if (remaining.length !== 1 || this.zoom <= 1.001) return;
+
+      const [id, point] = remaining[0];
+      this.panning = {
+        id,
+        x: point.x,
+        y: point.y,
+        startX: point.x,
+        startY: point.y,
+        time: performance.now(),
+        panX: this.panX,
+        panY: this.panY
+      };
+      this.el.previewStage.classList.add("is-panning");
+      this.el.previewCanvas.classList.add("no-transition");
+      try {
+        this.el.previewStage.setPointerCapture(id);
+      } catch (error) {
+      }
+    }
+
     beginPinch() {
       const points = [...this.pointers.values()];
       if (points.length < 2) return;
 
+      const rect = this.el.previewStage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
       const a = points[0];
       const b = points[1];
-      const rect = this.el.previewStage.getBoundingClientRect();
+      this.cancelScheduledTransform();
+      this.pointers.forEach((point) => {
+        point.pinched = true;
+      });
       this.pinch = {
         distance: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
         zoom: this.zoom,
         panX: this.panX,
         panY: this.panY,
+        stageLeft: rect.left,
+        stageTop: rect.top,
+        stageWidth: rect.width,
+        stageHeight: rect.height,
         focalX: (a.x + b.x) / 2 - rect.left - rect.width / 2,
         focalY: (a.y + b.y) / 2 - rect.top - rect.height / 2
       };
@@ -388,21 +507,21 @@
 
       const a = points[0];
       const b = points[1];
-      const rect = this.el.previewStage.getBoundingClientRect();
       const distance = Math.hypot(b.x - a.x, b.y - a.y);
       const nextZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, this.pinch.zoom * distance / this.pinch.distance));
-      const focalX = (a.x + b.x) / 2 - rect.left - rect.width / 2;
-      const focalY = (a.y + b.y) / 2 - rect.top - rect.height / 2;
+      const focalX = (a.x + b.x) / 2 - this.pinch.stageLeft - this.pinch.stageWidth / 2;
+      const focalY = (a.y + b.y) / 2 - this.pinch.stageTop - this.pinch.stageHeight / 2;
       const contentX = (this.pinch.focalX - this.pinch.panX) / this.pinch.zoom;
       const contentY = (this.pinch.focalY - this.pinch.panY) / this.pinch.zoom;
 
       this.zoom = nextZoom;
       this.panX = focalX - contentX * nextZoom;
       this.panY = focalY - contentY * nextZoom;
-      this.applyZoom(false);
+      this.scheduleTransform(true);
     }
 
     endPinch() {
+      this.cancelScheduledTransform();
       this.pinch = null;
       this.el.previewStage.classList.remove("is-gesturing");
       this.el.previewCanvas.classList.remove("no-transition");
@@ -410,7 +529,8 @@
     }
 
     isTap(point, event) {
-      return performance.now() - point.time < 280
+      return !point.pinched
+        && performance.now() - point.time < 280
         && Math.hypot(event.clientX - point.startX, event.clientY - point.startY) < 8;
     }
 
@@ -435,11 +555,13 @@
     zoomAt(next, clientX, clientY, animated = true, wheel = false) {
       if (!this.hasImage) return;
       const rect = this.el.previewStage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       const focalX = clientX - rect.left - rect.width / 2;
       const focalY = clientY - rect.top - rect.height / 2;
       const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
       const ratio = clamped / this.zoom;
 
+      this.cancelScheduledTransform();
       this.setZoomMotion(animated, wheel);
       this.panX = focalX - (focalX - this.panX) * ratio;
       this.panY = focalY - (focalY - this.panY) * ratio;
@@ -491,6 +613,7 @@
         this.el.fullscreenTip.setAttribute("content", this.i18n.t(active ? "preview.exitFullscreen" : "preview.fullscreen"));
       }
       if (!active) this.el.previewCard.classList.remove("is-fullscreen-exiting");
+      this.invalidateMetrics();
       requestAnimationFrame(() => this.applyZoom(false));
     }
 

@@ -32,6 +32,7 @@
         keyDice: rootElement.querySelector(".key-dice"),
         countField: rootElement.querySelector(".count-field"),
         countSteps: Array.from(rootElement.querySelectorAll(".count-step")),
+        invert: rootElement.querySelector(".invert-check"),
         lossless: rootElement.querySelector(".lossless-check"),
         runBtn: rootElement.querySelector(".run-btn"),
         runLabel: rootElement.querySelector(".run-label"),
@@ -104,6 +105,7 @@
       el.keyField.disabled = this.busy;
       el.keyDice.disabled = this.busy || this.mode !== "encrypt";
       el.countField.disabled = this.busy;
+      el.invert.disabled = this.busy;
       el.lossless.disabled = this.busy;
       el.restoreBtn.disabled = this.busy || !this.restoreAvailable;
       this.updateStepperState();
@@ -144,6 +146,10 @@
         this.mode === "encrypt" ? "run.progressEncrypt" : "run.progressDecrypt",
         { value }
       );
+    }
+
+    isInvert() {
+      return Boolean(this.el.invert.checked);
     }
 
     isLossless() {

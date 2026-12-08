@@ -184,7 +184,7 @@ Gilbert</div>
                     </svg>
                   </mdui-button-icon>
                 </span>
-                <span slot="helper">有效范围 0 &lt; 系数 &lt; 1.618，默认 1</span>
+                <span slot="helper">可填大于 0、小于 1.618 的数，默认 1</span>
               </mdui-text-field>
             </div>
 
@@ -213,6 +213,11 @@ Gilbert</div>
                 </span>
                 <span slot="helper">随数值而累积叠加处理次数</span>
               </mdui-text-field>
+            </div>
+
+            <div class="invert-row">
+              <mdui-checkbox class="invert-check">反色处理</mdui-checkbox>
+              <span class="invert-help">反转 RGB 通道，保留透明度</span>
             </div>
 
             <div class="lossless-row">
@@ -253,8 +258,8 @@ Gilbert</div>
                 </svg>
               </mdui-button-icon>
             </mdui-tooltip>
-            <mdui-tooltip content="恢复到 100%" placement="bottom">
-              <mdui-button class="zoom-level" variant="text" aria-label="重置预览缩放" disabled>100%</mdui-button>
+            <mdui-tooltip content="恢复到适应大小" placement="bottom">
+              <mdui-button class="zoom-level" variant="text" aria-label="重置预览缩放" disabled>适应</mdui-button>
             </mdui-tooltip>
             <mdui-tooltip content="放大" placement="bottom">
               <mdui-button-icon class="zoom-in" aria-label="放大预览" disabled>
@@ -320,6 +325,7 @@ Gilbert</div>
 
   <script src="src/core/gilbert.js"></script>
   <script src="src/core/permutation.js"></script>
+  <script src="src/core/color.js"></script>
   <script src="src/core/image-codec.js"></script>
   <script src="src/i18n/zh-CN.js"></script>
   <script src="src/i18n/zh-TW.js"></script>

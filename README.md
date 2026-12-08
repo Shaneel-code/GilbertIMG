@@ -29,10 +29,11 @@
 
 - 在浏览器本地处理图片，不会将图片上传到服务器
 - 使用 Gilbert 曲线生成像素遍历顺序，支持任意矩形尺寸
-- 可设置 `key` 和处理次数，支持在当前结果上继续处理
+- 可设置平移系数和处理次数，并在当前结果上继续处理
+- 可选反色处理，在编码前反转 RGB 颜色并保留透明度
 - 提供独立的混淆与解混淆操作，可使用对应参数反向还原
 - 支持图片缩放、拖动和全屏预览
-- 默认导出 JPEG，质量为 1；也可选择 PNG
+- 默认导出 JPEG，质量为 1；也可勾选无损输出（PNG）
 - 界面支持简体中文、繁體中文和 English
 
 ## 使用
@@ -41,7 +42,9 @@
 
 ### 本地运行
 
-下载仓库中的 `index.html`，使用现代浏览器打开即可。应用本身不需要安装依赖或执行构建。
+克隆或下载整个仓库后，使用现代浏览器打开根目录的 `index.html`。页面通过相对路径加载 `src/` 下的脚本，不使用打包器，也不需要安装依赖。
+
+通过 `file://` 直接打开时 Web Worker 不可用，应用会自动回退到主线程。
 
 仓库中的常规版本通过 CDN 加载 MDUI。需要在无网络环境下使用时，可以下载 GitHub Releases 中的 `gilbertimg-offline.zip`。该离线包由 GitHub Actions 自动整理，包含本地 MDUI 文件，不需要运行时再从 CDN 获取 MDUI。
 
@@ -50,48 +53,73 @@
 | 操作 | 说明 |
 | --- | --- |
 | 上传 | 点击上传区域、将图片拖入页面，或按 `Ctrl + V` 粘贴 |
-| 平移系数 | `0 < key < 1.618`，默认值为 `1`；骰子按钮可生成随机值 |
+| 平移系数 | 控制每次处理的位移量。可填大于 0、小于 1.618 的数，默认值为 `1`；骰子按钮可生成随机值 |
 | 处理次数 | 每次点击按设定次数处理，范围为 `1–999999` |
+| 反色处理 | 勾选后在编码前反转 RGB 颜色，Alpha 透明度保持不变 |
+| 无损输出 | 勾选后以 PNG 编码；未勾选时以 JPEG 质量 1 输出 |
 | 开始 | 从当前结果继续执行混淆或解混淆 |
 | 还原 | 返回本次载入的原始图片，并重置累计次数 |
-| 下载 | 保存当前结果；需要无损保存像素数据时选择 PNG |
+| 下载 | 保存当前结果 |
 
-解混淆时，需要使用与混淆过程相对应的 `key` 和处理次数。如果处理中途更改过 `key`，应按照原来的参数分段逐步反向处理。
+反色处理只影响输出颜色，不改变平移系数、处理次数或累计次数。解混淆时需要使用与混淆过程相同的平移系数和处理次数；如果中途更改过平移系数，应按照当时的参数分段反向处理。
 
-## 项目文件
+## 项目结构
 
-当前版本以根目录中的 `index.html` 作为应用入口，页面结构、样式和主要交互逻辑集中在该文件中。项目没有采用 `src/` 模块目录，也不需要单独的前端构建流程。
+应用入口为根目录的 `index.html`。页面按顺序加载 `src/` 下的原生脚本，不使用打包器；`package.json` 与 `package-lock.json` 仅用于离线 Release 构建，直接运行页面不需要安装依赖。
 
 ```text
 GilbertIMG/
 ├── .github/
-│   └── workflows/     # 离线版本打包工作流
-├── index.html          # 应用页面
-├── 404.html            # 静态站点的 404 页面
-├── favicon.ico         # 网站图标
-├── favicon.png         # README 展示图标
-├── README.md           # 简体中文说明
-├── README.zh-TW.md     # 繁体中文说明
-├── README.en.md        # English documentation
-└── LICENSE             # MIT License
+│   └── workflows/
+│       └── release.yml       # 离线版本打包与 Release 更新
+├── .gitignore                # Git 忽略规则
+├── scripts/
+│   └── build-release.mjs     # 离线包构建脚本
+├── src/
+│   ├── core/                 # Gilbert 曲线、像素置换、反色与图像编解码
+│   ├── workers/              # Web Worker 图像处理
+│   ├── components/           # 上传、参数、预览
+│   ├── services/             # 图像处理调度与偏好存储
+│   ├── i18n/                 # 简体中文、繁體中文、English
+│   ├── styles/               # 页面样式
+│   ├── boot.js               # 主题与启动逻辑
+│   └── app.js                # 页面初始化与工作区控制
+├── index.html                # 应用页面
+├── 404.html                  # 静态站点的 404 页面
+├── favicon.ico               # 网站图标
+├── favicon.png               # README 展示图标
+├── package.json              # 离线构建配置
+├── package-lock.json         # 依赖锁定
+├── README.md                 # 简体中文说明
+├── README.zh-TW.md           # 繁体中文说明
+├── README.en.md              # English documentation
+└── LICENSE                   # MIT License
 ```
 
-GitHub Actions 负责生成包含本地 MDUI 文件的离线分发包。这一流程用于整理和发布离线版本，不代表应用源码采用了模块化目录或需要构建后才能运行。
+GitHub Actions 通过 `npm ci` 安装固定版本的 MDUI，再执行 `npm run build` 生成 `dist/`，并将 `dist/` 打包为 `gilbertimg-offline.zip`。源码页面仍从 CDN 加载 MDUI，只有离线发行包使用本地副本。
 
 ## 开发与发布
 
-修改应用时，直接编辑 `index.html` 即可；常规网页版本无需安装依赖或执行构建。
+页面结构由根目录的 `index.html` 组织，核心逻辑位于 `src/`。页面不使用打包器，新增模块时 `index.html` 中的脚本顺序需要与依赖关系一致；Worker 依赖的模块通过 `importScripts` 加载。
 
-仓库的 GitHub Actions 会在推送到 `main` 后更新 `latest-build` Release，并生成 `gilbertimg-offline.zip`。离线包中包含本地 MDUI 文件，适合在无法访问 CDN 的环境中使用。也可以在 GitHub Actions 页面手动运行 `Release` 工作流。
+本地生成离线包：
+
+```bash
+npm ci
+npm run build
+```
+
+构建结果写入 `dist/`。推送变更到 `main` 后，GitHub Actions 会更新 `latest-build` Release 并生成 `gilbertimg-offline.zip`；离线包包含本地 MDUI 文件，适用于无法访问 CDN 的环境。也可以从 GitHub Actions 页面手动运行 `Release` 工作流。
 
 ## 算法原理
 
 1. 根据图片宽高，使用 Gilbert 曲线生成像素遍历顺序 `order`。
-2. 根据图片像素总数、`key` 和处理次数计算循环位移：
+2. 根据图片像素总数、平移系数和处理次数计算循环位移：
 
 ```text
 N = width × height
-offset = round(((√5 - 1) / 2) × N × key)
+k = 平移系数
+offset = round(((√5 - 1) / 2) × N × k)
 shift  = (offset × times) mod N
 ```
 
@@ -102,13 +130,16 @@ shift  = (offset × times) mod N
 解混淆：dst[order[i]] = src[order[(i + shift) mod N]]
 ```
 
-在相同 `key` 下继续处理会累加位移。该过程属于像素位置置换，不是密码学加密；它适用于图像混淆和视觉效果处理，不应作为保护敏感图片的安全加密方案。
+4. 如启用反色处理，在编码前对每个像素的 RGB 通道取反，Alpha 通道保持不变。
+
+在相同平移系数下继续处理会累加位移。该过程属于像素位置置换，不是密码学加密；它适用于图像混淆和视觉效果处理，不应作为保护敏感图片的安全加密方案。
 
 ## 格式与注意事项
 
 - 图片在浏览器的 Canvas 中处理，应用不会主动将图片上传到服务器。
+- 反色处理仅修改 RGB 通道，Alpha 透明度保持不变。
 - 常规网页版本从 CDN 加载 MDUI；离线 Release 已将 MDUI 文件一并打包。
-- JPEG 属于有损格式，即使质量设为 1，也不能保证逐像素还原。需要保留像素数据时，请选择 PNG。
+- JPEG 属于有损格式，即使质量设为 1，也不能保证逐像素还原。需要保留像素数据时，请勾选“无损输出”。
 - 图片经过社交平台压缩、缩放或格式转换后，像素数据可能发生变化，无法保证准确解混淆。
 - 项目是静态网页，可部署到支持静态文件托管的平台。
 

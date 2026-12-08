@@ -112,6 +112,7 @@
             mode: options.mode,
             key: options.key,
             times: options.times,
+            invert: options.invert,
             lossless: options.lossless
           }, [buffer]);
         } catch (error) {
@@ -125,7 +126,7 @@
     }
 
     async processInMainThread(options) {
-      const { width, height, mode, key, times, lossless } = options;
+      const { width, height, mode, key, times, invert, lossless } = options;
       const total = width * height;
       const { shift } = root.GilbertIMG.permutation.computeShift(total, key, times);
       const sourceBuffer = options.buffer instanceof ArrayBuffer
@@ -147,6 +148,10 @@
           yieldTo: nextFrame
         }
       );
+
+      if (invert) {
+        root.GilbertIMG.color.invertImageData(target);
+      }
 
       const blob = await root.GilbertIMG.imageCodec.bufferToBlob(
         targetBuffer,
