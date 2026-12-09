@@ -215,14 +215,24 @@ Gilbert</div>
               </mdui-text-field>
             </div>
 
-            <div class="invert-row">
-              <mdui-checkbox class="invert-check">反色处理</mdui-checkbox>
-              <span class="invert-help">反转 RGB 通道，保留透明度</span>
-            </div>
+            <div class="option-group">
+              <div class="invert-row">
+                <mdui-tooltip class="invert-tip" content="对处理结果做 RGB 反色，适合需要负片效果或深色底图的场景。" placement="top-start" open-delay="1000" close-delay="100">
+                  <mdui-checkbox class="invert-check">反色处理</mdui-checkbox>
+                </mdui-tooltip>
+              </div>
 
-            <div class="lossless-row">
-              <mdui-checkbox class="lossless-check">无损输出（PNG）</mdui-checkbox>
-              <span class="lossless-help">不产生压缩损失，文件体积更大</span>
+              <div class="lossless-row">
+                <mdui-tooltip class="lossless-tip" content="以 PNG 输出，避免 JPEG 压缩损失，文件体积通常更大。" placement="top-start" open-delay="1000" close-delay="100">
+                  <mdui-checkbox class="lossless-check">无损输出</mdui-checkbox>
+                </mdui-tooltip>
+              </div>
+
+              <div class="embed-row">
+                <mdui-tooltip class="embed-tip" content="把平移系数和处理次数写入图片，重新导入时可自动填入。支持 PNG 和 JPEG。" placement="top-start" open-delay="1000" close-delay="100">
+                  <mdui-checkbox class="embed-check">在图片中保存混淆参数</mdui-checkbox>
+                </mdui-tooltip>
+              </div>
             </div>
 
             <mdui-button class="run-btn" variant="filled" full-width disabled>
@@ -327,6 +337,7 @@ Gilbert</div>
   <script src="src/core/permutation.js"></script>
   <script src="src/core/color.js"></script>
   <script src="src/core/image-codec.js"></script>
+  <script src="src/core/image-metadata.js"></script>
   <script src="src/i18n/zh-CN.js"></script>
   <script src="src/i18n/zh-TW.js"></script>
   <script src="src/i18n/en.js"></script>

@@ -33,6 +33,7 @@
         countField: rootElement.querySelector(".count-field"),
         countSteps: Array.from(rootElement.querySelectorAll(".count-step")),
         invert: rootElement.querySelector(".invert-check"),
+        embed: rootElement.querySelector(".embed-check"),
         lossless: rootElement.querySelector(".lossless-check"),
         runBtn: rootElement.querySelector(".run-btn"),
         runLabel: rootElement.querySelector(".run-label"),
@@ -106,6 +107,7 @@
       el.keyDice.disabled = this.busy || this.mode !== "encrypt";
       el.countField.disabled = this.busy;
       el.invert.disabled = this.busy;
+      el.embed.disabled = this.busy || this.mode !== "encrypt";
       el.lossless.disabled = this.busy;
       el.restoreBtn.disabled = this.busy || !this.restoreAvailable;
       this.updateStepperState();
@@ -152,8 +154,26 @@
       return Boolean(this.el.invert.checked);
     }
 
+    isEmbedMetadata() {
+      return this.mode === "encrypt" && Boolean(this.el.embed.checked);
+    }
+
     isLossless() {
       return Boolean(this.el.lossless.checked);
+    }
+
+    applyEmbeddedParams(params = {}) {
+      const keyText = String(params.keyText || params.key || "");
+      const key = Number(keyText);
+      const times = Number(params.times);
+
+      if (!keyText || !Number.isFinite(key) || key <= 0 || key >= KEY_LIMIT) return false;
+      if (!Number.isInteger(times) || times < TIMES_MIN || times > TIMES_MAX) return false;
+
+      this.el.keyField.value = keyText;
+      this.el.countField.value = String(times);
+      this.updateStepperState();
+      return true;
     }
 
     readParams() {

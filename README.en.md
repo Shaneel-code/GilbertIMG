@@ -31,6 +31,7 @@
 - Uses a Gilbert curve to generate the pixel traversal order and supports rectangular dimensions
 - Lets you set a shift factor and pass count, with further processing applied to the current result
 - Optional color inversion before encoding; RGB channels are inverted and alpha is preserved
+- Optional metadata that stores the shift factor and cumulative pass count; unscramble imports read and fill the parameters automatically
 - Provides separate scramble and unscramble actions that can be reversed with the corresponding parameters
 - Supports zooming, panning, and fullscreen preview
 - Exports JPEG at quality 1 by default; Lossless output (PNG) is also available
@@ -56,12 +57,15 @@ The regular repository version loads MDUI from a CDN. For use without an interne
 | Shift factor | Controls the offset applied per pass. Enter a number greater than 0 and less than 1.618; default `1`. The dice button generates a random value |
 | Passes | Number of passes to apply per click; range `1–999999` |
 | Invert colors | Inverts RGB channels before encoding; alpha transparency is preserved |
+| Store scramble parameters | Writes the shift factor and cumulative pass count into the image container; unscramble imports read and fill them automatically. The stored value is the cumulative pass count |
 | Lossless output | Encodes as PNG when enabled; otherwise outputs JPEG at quality 1 |
 | Start | Continue scrambling or unscrambling from the current result |
 | Restore | Return to the image loaded in the current session and reset the accumulated pass count |
 | Download | Save the current result |
 
 Color inversion affects only the exported colors; it does not change the shift factor, pass count, or accumulated pass count. To unscramble an image, use the same shift factor and pass count as the scrambling operation. If the shift factor changed during processing, reverse the operations in segments using the parameters used at each stage.
+
+Stored parameters are written to a private ancillary PNG chunk (`giTF`) or a JPEG APP15 segment. Pixel data is unchanged, and standard image software ignores this metadata. Some platforms re-encode images and remove unknown metadata; in that case, unscramble with manually entered parameters.
 
 ## Project structure
 
@@ -76,7 +80,7 @@ GilbertIMG/
 ├── scripts/
 │   └── build-release.mjs     # Offline package build
 ├── src/
-│   ├── core/                 # Gilbert curve, pixel permutation, color inversion, image codec
+│   ├── core/                 # Gilbert curve, pixel permutation, color inversion, metadata, image codec
 │   ├── workers/              # Web Worker image processing
 │   ├── components/           # Upload, controls, preview
 │   ├── services/             # Processing orchestration and preference storage
@@ -131,6 +135,7 @@ unscramble: dst[order[i]] = src[order[(i + shift) mod N]]
 ```
 
 4. When color inversion is enabled, invert each pixel's RGB channels before encoding; the alpha channel is unchanged.
+5. When parameter storage is enabled, write the shift factor and cumulative pass count into container extension segments after encoding; this data does not participate in pixel permutation.
 
 Repeated processing with the same shift factor accumulates the shift. This is a pixel-position permutation, not cryptographic encryption. It is intended for image scrambling and visual effects, not for securely protecting sensitive images.
 
@@ -138,6 +143,7 @@ Repeated processing with the same shift factor accumulates the shift. This is a 
 
 - Images are processed in the browser using Canvas. The application does not upload them to a server.
 - Color inversion changes only the RGB channels; alpha transparency is unchanged.
+- Scramble parameters are stored in container extension segments without changing pixel data; social platforms may remove this information when re-encoding.
 - The regular web version loads MDUI from a CDN; the offline Release includes the MDUI files locally.
 - JPEG is lossy. Even at quality 1, it cannot guarantee pixel-exact restoration. Enable Lossless output when the original pixel data must be preserved.
 - Images recompressed, resized, or converted by social platforms may no longer be accurately unscrambled.

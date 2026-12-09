@@ -198,9 +198,17 @@
     if (countHelper) countHelper.textContent = t("field.countHelp");
 
     setLabel($(".invert-check", scope), "field.invert");
-    setText(scope, ".invert-help", "field.invertHelp");
+    setLabel($(".embed-check", scope), "field.embed");
     setLabel($(".lossless-check", scope), "field.lossless");
-    setText(scope, ".lossless-help", "field.losslessHelp");
+
+    [
+      [".invert-tip", "field.invertTip"],
+      [".embed-tip", "field.embedTip"],
+      [".lossless-tip", "field.losslessTip"]
+    ].forEach(([selector, key]) => {
+      const tip = $(selector, scope);
+      if (tip) tip.setAttribute("content", t(key));
+    });
     setText(scope, ".mode-note", "run.note");
     setText(scope, ".preview-head h2", "preview.title");
 
@@ -320,6 +328,19 @@
 
       try {
         const loaded = await this.service.load(file);
+        let embedded = null;
+        let embeddedStatus = "missing";
+        if (this.mode === "decrypt" && window.GilbertIMG.imageMetadata) {
+          try {
+            const metadata = await window.GilbertIMG.imageMetadata.readDetailed(file);
+            embeddedStatus = metadata.status;
+            embedded = metadata.params;
+            if (metadata.error) console.warn("未能读取图片中的混淆参数", metadata.error);
+          } catch (error) {
+            embeddedStatus = "invalid";
+            console.warn("未能读取图片中的混淆参数", error);
+          }
+        }
         this.releaseResult();
         if (this.originalUrl) URL.revokeObjectURL(this.originalUrl);
 
@@ -338,7 +359,24 @@
           `${this.sourceW} × ${this.sourceH}`,
           `${formatBytes(file.size)} · ${t("unit.originalFile")}`
         );
-        this.preview.setStageHint("stage.loaded");
+        let embeddedApplied = false;
+        if (embedded && embedded.width === this.sourceW && embedded.height === this.sourceH) {
+          embeddedApplied = this.controls.applyEmbeddedParams(embedded);
+        }
+        if (embeddedApplied) {
+          this.preview.setStageHint("stage.loadedMetadata", { key: embedded.keyText, times: embedded.times });
+        } else if (embedded && (embedded.width !== this.sourceW || embedded.height !== this.sourceH)) {
+          this.preview.setStageHint("stage.metadataMismatch", {
+            width: embedded.width,
+            height: embedded.height
+          });
+        } else if (embeddedStatus === "invalid") {
+          this.preview.setStageHint("stage.metadataInvalid");
+        } else if (this.mode === "decrypt" && embeddedStatus === "missing") {
+          this.preview.setStageHint("stage.metadataMissing");
+        } else {
+          this.preview.setStageHint("stage.loaded");
+        }
         this.preview.setDownloadEnabled(false);
 
         this.controls.setFileReady(true);
@@ -383,6 +421,10 @@
 
       const lossless = this.controls.isLossless();
       const invert = this.controls.isInvert();
+      const total = this.totalCount + params.times;
+      const embedMetadata = this.controls.isEmbedMetadata()
+        ? { key: params.key, passes: total, width: this.sourceW, height: this.sourceH }
+        : null;
       this.preview.setStageHint(this.mode === "encrypt" ? "stage.encrypting" : "stage.decrypting");
       this.busy = true;
       this.controls.setBusy(true);
@@ -402,11 +444,12 @@
           times: params.times,
           invert,
           lossless,
+          embedMetadata,
           onProgress: (progress) => this.controls.setProgress(progress)
         });
 
         this.workingBuffer = result.buffer;
-        this.totalCount += params.times;
+        this.totalCount = total;
         await this.showResult(
           result.blob,
           this.sourceW,
@@ -414,7 +457,8 @@
           params.times,
           this.totalCount,
           params.key,
-          lossless
+          lossless,
+          result.metadata
         );
         succeeded = true;
       } catch (error) {
@@ -432,7 +476,7 @@
       }
     }
 
-    async showResult(blob, width, height, times, total, key, lossless) {
+    async showResult(blob, width, height, times, total, key, lossless, metadata = null) {
       this.releaseResult();
 
       const format = lossless ? "PNG" : "JPEG";
@@ -440,7 +484,7 @@
       this.resultBlob = blob;
       this.resultUrl = URL.createObjectURL(blob);
       this.resultName = `${this.mode === "encrypt" ? "scrambled" : "unscrambled"}-${width}x${height}-k${key}-x${total}.${extension}`;
-      this.resultInfo = { width, height, times, total, key, format, size: blob.size };
+      this.resultInfo = { width, height, times, total, key, format, size: blob.size, metadata };
 
       this.preview.showImage(this.resultUrl, { animate: false });
       await this.preview.waitForImage();
@@ -462,9 +506,16 @@
         key: info.key,
         format: info.format
       });
+      const hasMetadataState = info.metadata && info.metadata.requested;
+      const metadataNote = hasMetadataState
+        ? ` · ${t(info.metadata.attached ? "metadata.saved" : "metadata.failed")}`
+        : "";
       this.preview.setMeta(
         `${info.width} × ${info.height}`,
-        `${info.format} · ${formatBytes(info.size)}`
+        `${info.format} · ${formatBytes(info.size)}${metadataNote}`,
+        hasMetadataState
+          ? t(info.metadata.attached ? "metadata.savedDetail" : "metadata.failedDetail")
+          : ""
       );
     }
 

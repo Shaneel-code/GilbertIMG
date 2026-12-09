@@ -157,9 +157,11 @@
       this.renderStageHint();
     }
 
-    setMeta(dim, size) {
+    setMeta(dim, size, title = "") {
       this.el.dim.textContent = dim;
       this.el.size.textContent = size;
+      if (title) this.el.size.title = title;
+      else this.el.size.removeAttribute("title");
     }
 
     setDownloadEnabled(value) {

@@ -520,29 +520,34 @@
       display: block;
     }
 
+    .option-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .option-group mdui-tooltip::part(popup) {
+      max-width: min(20rem, calc(100vw - 4rem));
+    }
+
     .lossless-row,
-    .invert-row {
-      padding: 9px 10px;
-      border: 1px solid rgba(var(--mdui-color-outline-variant), 0.65);
-      border-radius: var(--mdui-shape-corner-small);
-      background: rgba(var(--mdui-color-surface-container-low), 0.55);
+    .invert-row,
+    .embed-row {
+      padding: 0;
+      border: 0;
+      background: none;
     }
 
     .lossless-row mdui-checkbox,
-    .invert-row mdui-checkbox {
+    .invert-row mdui-checkbox,
+    .embed-row mdui-checkbox {
+      height: 32px;
+      min-height: 32px;
       color: rgb(var(--mdui-color-on-surface));
       font-size: var(--mdui-typescale-body-small-size);
     }
 
-    .lossless-help,
-    .invert-help {
-      display: block;
-      margin-top: 1px;
-      padding-left: 36px;
-      color: rgb(var(--mdui-color-outline));
-      font-size: var(--mdui-typescale-body-small-size);
-      line-height: var(--mdui-typescale-body-small-line-height);
-      letter-spacing: var(--mdui-typescale-body-small-tracking);
+    .tool-host[data-mode="decrypt"] .embed-row {
+      visibility: hidden;
     }
 
     .run-btn,

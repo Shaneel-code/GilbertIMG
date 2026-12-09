@@ -164,9 +164,11 @@
     }
 
     async process(options) {
+      let result = null;
+
       if (!this.workerDisabled) {
         try {
-          return await this.processWithWorker(options);
+          result = await this.processWithWorker(options);
         } catch (error) {
           if (error.code !== "worker" && error.code !== "process") {
             throw error;
@@ -175,7 +177,39 @@
           this.workerDisabled = true;
         }
       }
-      return this.processInMainThread(options);
+
+      if (!result) result = await this.processInMainThread(options);
+
+      result.metadata = {
+        requested: Boolean(options.embedMetadata),
+        attached: false
+      };
+
+      if (options.embedMetadata) {
+        if (!root.GilbertIMG.imageMetadata) {
+          const error = new Error("Image metadata module is unavailable");
+          result.metadata.error = error;
+          result.metadataError = error;
+          console.warn("混淆参数未能写入图片", error);
+        } else {
+          try {
+            const attached = await root.GilbertIMG.imageMetadata.attach(
+              result.blob,
+              options.embedMetadata
+            );
+            const verified = await root.GilbertIMG.imageMetadata.read(attached);
+            if (!verified) throw new Error("Image metadata verification failed");
+            result.blob = attached;
+            result.metadata.attached = true;
+          } catch (error) {
+            console.warn("混淆参数未能写入图片", error);
+            result.metadata.error = error;
+            result.metadataError = error;
+          }
+        }
+      }
+
+      return result;
     }
   }
 
