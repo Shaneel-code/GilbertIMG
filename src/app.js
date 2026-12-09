@@ -19,17 +19,34 @@
     const tag = String(value || "").trim().toLowerCase().replace(/_/g, "-");
     if (!tag) return "";
     if (tag === "zh-tw" || tag === "zh-hk" || tag === "zh-mo" || tag === "zh-hant") return "zh-TW";
-    if (tag.startsWith("zh")) return "zh-CN";
+    if (tag.startsWith("zh")) {
+      return tag.includes("-tw") || tag.includes("-hk") || tag.includes("-mo") || tag.includes("hant")
+        ? "zh-TW"
+        : "zh-CN";
+    }
     if (tag.startsWith("en")) return "en";
+    return "";
+  }
+
+  function detectBrowserLanguage() {
+    const languages = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language];
+    for (const language of languages) {
+      const normalized = normalizeLang(language);
+      if (normalized) return normalized;
+    }
     return "";
   }
 
   function detectLanguage() {
     const param = normalizeLang(new URLSearchParams(location.search).get("lang"));
     if (param) return param;
+
     const saved = normalizeLang(storage.readLanguage());
-    if (saved) return saved;
-    return "zh-CN";
+    if (saved && storage.isLanguageManual()) return saved;
+
+    return detectBrowserLanguage() || "zh-CN";
   }
 
   function t(key, vars = {}) {
@@ -687,7 +704,7 @@
   }
 
   applyLanguage(currentLang, {
-    persist: Boolean(new URLSearchParams(location.search).get("lang")),
+    persist: false,
     updateUrl: false
   });
 

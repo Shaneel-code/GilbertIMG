@@ -10,6 +10,7 @@
   "use strict";
 
   const LANGUAGE_KEY = "gilbert-lang";
+  const LANGUAGE_MANUAL_KEY = "gilbert-lang-manual";
   const THEME_KEY = "gilbert-theme";
 
   function read(key) {
@@ -31,9 +32,14 @@
 
   return {
     LANGUAGE_KEY,
+    LANGUAGE_MANUAL_KEY,
     THEME_KEY,
     readLanguage: () => read(LANGUAGE_KEY),
-    saveLanguage: (value) => write(LANGUAGE_KEY, value),
+    isLanguageManual: () => read(LANGUAGE_MANUAL_KEY) === "1",
+    saveLanguage: (value) => {
+      write(LANGUAGE_KEY, value);
+      write(LANGUAGE_MANUAL_KEY, "1");
+    },
     readTheme: () => read(THEME_KEY),
     saveTheme: (value) => write(THEME_KEY, value)
   };
